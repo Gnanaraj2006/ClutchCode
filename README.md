@@ -1,4 +1,4 @@
-# DSA Arena
+# ClutchCode
 
 Real-time 1v1 and 2v2 competitive programming battles built with Next.js App Router, TypeScript, Tailwind CSS, Supabase, and Judge0. Designed for serverless deployment on Vercel.
 
