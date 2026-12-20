@@ -1,0 +1,625 @@
+{
+  "problems": [
+    {
+      "slug": "two-sum",
+      "title": "Two Sum",
+      "difficulty": "EASY",
+      "topics": [
+        "Arrays",
+        "Hash Map"
+      ],
+      "statement_markdown": "Given an array of integers `nums` and an integer `target`, return indices of the two numbers such that they add up to `target`.\n\nYou may assume that each input would have exactly one solution, and you may not use the same element twice.\n\nReturn the answer as two space-separated indices in increasing order.",
+      "constraints_markdown": "- `2 <= nums.length <= 10^4`\n- `-10^9 <= nums[i] <= 10^9`\n- `-10^9 <= target <= 10^9`\n- Only one valid answer exists.",
+      "starter_code": {
+        "java": "import java.util.*;\n\nclass Main {\n    // Input: line1: space-separated nums\n    //        line2: target\n    // Output: two indices (i j)\n    public static void main(String[] args) throws Exception {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextLine()) return;\n        String line1 = sc.nextLine().trim();\n        if (!sc.hasNextLine()) return;\n        String line2 = sc.nextLine().trim();\n        if (line1.isEmpty()) return;\n        String[] parts = line1.split(\"\\s+\");\n        int[] nums = new int[parts.length];\n        for (int i = 0; i < parts.length; i++) nums[i] = Integer.parseInt(parts[i]);\n        int target = Integer.parseInt(line2.trim());\n        int[] ans = twoSum(nums, target);\n        System.out.print(ans[0] + \" \" + ans[1]);\n    }\n\n    static int[] twoSum(int[] nums, int target) {\n        // TODO: implement\n        return new int[]{0, 0};\n    }\n}\n",
+        "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\npair<int,int> twoSum(const vector<int>& nums, int target) {\n    // TODO: implement\n    return {0, 0};\n}\n\nint main() {\n    string line1, line2;\n    if (!getline(cin, line1)) return 0;\n    if (!getline(cin, line2)) return 0;\n    vector<int> nums;\n    stringstream ss(line1);\n    int x;\n    while (ss >> x) nums.push_back(x);\n    int target = stoi(line2);\n    auto ans = twoSum(nums, target);\n    cout << ans.first << \" \" << ans.second;\n    return 0;\n}\n",
+        "python": "import sys\n\ndef two_sum(nums, target):\n    # TODO: implement\n    return (0, 0)\n\nif __name__ == \"__main__\":\n    data = sys.stdin.read().strip().splitlines()\n    if not data:\n        sys.exit(0)\n    nums = list(map(int, data[0].strip().split()))\n    target = int(data[1].strip())\n    i, j = two_sum(nums, target)\n    print(f\"{i} {j}\")\n"
+      },
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "is_active": true,
+      "test_cases": [
+        {
+          "input": "2 7 11 15\n9\n",
+          "expected_output": "0 1",
+          "is_hidden": false,
+          "ordinal": 0
+        },
+        {
+          "input": "3 2 4\n6\n",
+          "expected_output": "1 2",
+          "is_hidden": false,
+          "ordinal": 1
+        },
+        {
+          "input": "3 3\n6\n",
+          "expected_output": "0 1",
+          "is_hidden": true,
+          "ordinal": 2
+        },
+        {
+          "input": "-1 -2 -3 -4 -5\n-8\n",
+          "expected_output": "2 4",
+          "is_hidden": true,
+          "ordinal": 3
+        },
+        {
+          "input": "1 5 1 5\n10\n",
+          "expected_output": "1 3",
+          "is_hidden": true,
+          "ordinal": 4
+        }
+      ]
+    },
+    {
+      "slug": "valid-parentheses",
+      "title": "Valid Parentheses",
+      "difficulty": "EASY",
+      "topics": [
+        "Stack",
+        "String"
+      ],
+      "statement_markdown": "Given a string `s` containing just the characters `(`, `)`, `{`, `}`, `[` and `]`, determine if the input string is valid.\n\nAn input string is valid if:\n1. Open brackets must be closed by the same type of brackets.\n2. Open brackets must be closed in the correct order.\n3. Every close bracket has a corresponding open bracket of the same type.\n\nOutput `true` or `false`.",
+      "constraints_markdown": "- `1 <= s.length <= 10^4`\n- `s` consists of parentheses only `()[]{}`.",
+      "starter_code": {
+        "java": "import java.util.*;\nimport java.io.*;\n\nclass Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String s = br.readLine();\n        if (s == null) s = \"\";\n        s = s.trim();\n        System.out.print(isValid(s) ? \"true\" : \"false\");\n    }\n\n    static boolean isValid(String s) {\n        // TODO: implement\n        return false;\n    }\n}\n",
+        "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nbool isValid(const string& s) {\n    // TODO: implement\n    return false;\n}\n\nint main() {\n    string s;\n    if (!getline(cin, s)) return 0;\n    // trim CR/spaces\n    while (!s.empty() && (s.back()=='\\r' || s.back()==' ' || s.back()=='\\t')) s.pop_back();\n    size_t start = s.find_first_not_of(\" \\t\\r\\n\");\n    if (start == string::npos) s = \"\"; else s = s.substr(start);\n    cout << (isValid(s) ? \"true\" : \"false\");\n    return 0;\n}\n",
+        "python": "import sys\n\ndef is_valid(s: str) -> bool:\n    # TODO: implement\n    return False\n\nif __name__ == \"__main__\":\n    s = sys.stdin.read().strip()\n    print(\"true\" if is_valid(s) else \"false\")\n"
+      },
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "is_active": true,
+      "test_cases": [
+        {
+          "input": "()[]{}\n",
+          "expected_output": "true",
+          "is_hidden": false,
+          "ordinal": 0
+        },
+        {
+          "input": "(]\n",
+          "expected_output": "false",
+          "is_hidden": false,
+          "ordinal": 1
+        },
+        {
+          "input": "([{}])\n",
+          "expected_output": "true",
+          "is_hidden": true,
+          "ordinal": 2
+        },
+        {
+          "input": "([)]\n",
+          "expected_output": "false",
+          "is_hidden": true,
+          "ordinal": 3
+        },
+        {
+          "input": "(((((())))))\n",
+          "expected_output": "true",
+          "is_hidden": true,
+          "ordinal": 4
+        }
+      ]
+    },
+    {
+      "slug": "binary-search",
+      "title": "Binary Search",
+      "difficulty": "EASY",
+      "topics": [
+        "Binary Search",
+        "Arrays"
+      ],
+      "statement_markdown": "Given an array of integers `nums` which is sorted in ascending order, and an integer `target`, write a function to search `target` in `nums`.\n\nIf `target` exists, return its index. Otherwise, return `-1`.\n\nYou must write an algorithm with `O(log n)` runtime complexity.",
+      "constraints_markdown": "- `1 <= nums.length <= 10^4`\n- `-10^4 < nums[i], target < 10^4`\n- All integers in `nums` are unique.\n- `nums` is sorted in ascending order.",
+      "starter_code": {
+        "java": "import java.util.*;\n\nclass Main {\n    public static void main(String[] args) throws Exception {\n        Scanner sc = new Scanner(System.in);\n        if (!sc.hasNextLine()) return;\n        String line1 = sc.nextLine().trim();\n        if (!sc.hasNextLine()) return;\n        String line2 = sc.nextLine().trim();\n        if (line1.isEmpty()) { System.out.print(\"-1\"); return; }\n        String[] parts = line1.split(\"\\s+\");\n        int[] nums = new int[parts.length];\n        for (int i = 0; i < parts.length; i++) nums[i] = Integer.parseInt(parts[i]);\n        int target = Integer.parseInt(line2.trim());\n        System.out.print(search(nums, target));\n    }\n\n    static int search(int[] nums, int target) {\n        // TODO: implement\n        return -1;\n    }\n}\n",
+        "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint searchIndex(const vector<int>& nums, int target) {\n    // TODO: implement\n    return -1;\n}\n\nint main() {\n    string line1, line2;\n    if (!getline(cin, line1)) return 0;\n    if (!getline(cin, line2)) return 0;\n    vector<int> nums; stringstream ss(line1); int x;\n    while (ss >> x) nums.push_back(x);\n    int target = stoi(line2);\n    cout << searchIndex(nums, target);\n    return 0;\n}\n",
+        "python": "import sys\n\ndef search(nums, target):\n    # TODO: implement\n    return -1\n\nif __name__ == \"__main__\":\n    data = sys.stdin.read().strip().splitlines()\n    if not data:\n        sys.exit(0)\n    nums = list(map(int, data[0].strip().split()))\n    target = int(data[1].strip())\n    print(search(nums, target))\n"
+      },
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "is_active": true,
+      "test_cases": [
+        {
+          "input": "-1 0 3 5 9 12\n9\n",
+          "expected_output": "4",
+          "is_hidden": false,
+          "ordinal": 0
+        },
+        {
+          "input": "-1 0 3 5 9 12\n2\n",
+          "expected_output": "-1",
+          "is_hidden": false,
+          "ordinal": 1
+        },
+        {
+          "input": "5\n5\n",
+          "expected_output": "0",
+          "is_hidden": true,
+          "ordinal": 2
+        },
+        {
+          "input": "1 3 5 7 9 11\n1\n",
+          "expected_output": "0",
+          "is_hidden": true,
+          "ordinal": 3
+        },
+        {
+          "input": "1 3 5 7 9 11\n11\n",
+          "expected_output": "5",
+          "is_hidden": true,
+          "ordinal": 4
+        }
+      ]
+    },
+    {
+      "slug": "maximum-depth-of-binary-tree",
+      "title": "Maximum Depth of Binary Tree",
+      "difficulty": "EASY",
+      "topics": [
+        "Trees",
+        "DFS"
+      ],
+      "statement_markdown": "Given the root of a binary tree, return its maximum depth.\n\nA binary tree's maximum depth is the number of nodes along the longest path from the root node down to the farthest leaf node.\n\nThe tree is given in level-order format, where `null` denotes a missing node. For example: `3 9 20 null null 15 7`.\n\nIf the input is empty, return `0`.",
+      "constraints_markdown": "- The number of nodes in the tree is in the range `[0, 10^4]`.\n- `-100 <= Node.val <= 100`.",
+      "starter_code": {
+        "java": "import java.util.*;\nimport java.io.*;\n\nclass Main {\n    static class TreeNode {\n        int val;\n        TreeNode left, right;\n        TreeNode(int v) { val = v; }\n    }\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String line = br.readLine();\n        if (line == null) { System.out.print(\"0\"); return; }\n        line = line.trim();\n        if (line.isEmpty()) { System.out.print(\"0\"); return; }\n        TreeNode root = buildTree(line);\n        System.out.print(maxDepth(root));\n    }\n\n    static TreeNode buildTree(String line) {\n        String[] parts = line.split(\"\\s+\");\n        if (parts.length == 0 || parts[0].equals(\"null\")) return null;\n        TreeNode root = new TreeNode(Integer.parseInt(parts[0]));\n        Queue<TreeNode> q = new LinkedList<>();\n        q.add(root);\n        int i = 1;\n        while (!q.isEmpty() && i < parts.length) {\n            TreeNode cur = q.poll();\n            if (i < parts.length && !parts[i].equals(\"null\")) {\n                cur.left = new TreeNode(Integer.parseInt(parts[i]));\n                q.add(cur.left);\n            }\n            i++;\n            if (i < parts.length && !parts[i].equals(\"null\")) {\n                cur.right = new TreeNode(Integer.parseInt(parts[i]));\n                q.add(cur.right);\n            }\n            i++;\n        }\n        return root;\n    }\n\n    static int maxDepth(TreeNode root) {\n        // TODO: implement\n        return 0;\n    }\n}\n",
+        "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct TreeNode {\n    int val;\n    TreeNode* left;\n    TreeNode* right;\n    TreeNode(int x): val(x), left(NULL), right(NULL) {}\n};\n\nTreeNode* buildTree(const string& line) {\n    if (line.empty()) return NULL;\n    vector<string> parts;\n    string cur;\n    stringstream ss(line);\n    while (ss >> cur) parts.push_back(cur);\n    if (parts.empty() || parts[0] == \"null\") return NULL;\n    TreeNode* root = new TreeNode(stoi(parts[0]));\n    queue<TreeNode*> q;\n    q.push(root);\n    size_t i = 1;\n    while (!q.empty() && i < parts.size()) {\n        TreeNode* node = q.front(); q.pop();\n        if (i < parts.size() && parts[i] != \"null\") {\n            node->left = new TreeNode(stoi(parts[i]));\n            q.push(node->left);\n        }\n        i++;\n        if (i < parts.size() && parts[i] != \"null\") {\n            node->right = new TreeNode(stoi(parts[i]));\n            q.push(node->right);\n        }\n        i++;\n    }\n    return root;\n}\n\nint maxDepth(TreeNode* root) {\n    // TODO: implement\n    return 0;\n}\n\nint main() {\n    string line;\n    if (!getline(cin, line)) { cout << 0; return 0; }\n    while (!line.empty() && (line.back()=='\r' || line.back()==' ' || line.back()=='\t')) line.pop_back();\n    if (line.empty()) { cout << 0; return 0; }\n    TreeNode* root = buildTree(line);\n    cout << maxDepth(root);\n    return 0;\n}\n",
+        "python": "import sys\nfrom collections import deque\n\nclass TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\ndef build_tree(line: str):\n    parts = line.strip().split()\n    if not parts or parts[0] == 'null':\n        return None\n    root = TreeNode(int(parts[0]))\n    q = deque([root])\n    i = 1\n    while q and i < len(parts):\n        node = q.popleft()\n        if i < len(parts) and parts[i] != 'null':\n            node.left = TreeNode(int(parts[i]))\n            q.append(node.left)\n        i += 1\n        if i < len(parts) and parts[i] != 'null':\n            node.right = TreeNode(int(parts[i]))\n            q.append(node.right)\n        i += 1\n    return root\n\ndef max_depth(root):\n    # TODO: implement\n    return 0\n\nif __name__ == \"__main__\":\n    line = sys.stdin.read().strip()\n    if not line:\n        print(0)\n    else:\n        root = build_tree(line)\n        print(max_depth(root))\n"
+      },
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "is_active": true,
+      "test_cases": [
+        {
+          "input": "3 9 20 null null 15 7\n",
+          "expected_output": "3",
+          "is_hidden": false,
+          "ordinal": 0
+        },
+        {
+          "input": "1 null 2\n",
+          "expected_output": "2",
+          "is_hidden": false,
+          "ordinal": 1
+        },
+        {
+          "input": "\n",
+          "expected_output": "0",
+          "is_hidden": true,
+          "ordinal": 2
+        },
+        {
+          "input": "1\n",
+          "expected_output": "1",
+          "is_hidden": true,
+          "ordinal": 3
+        },
+        {
+          "input": "1 2 3 4 5 6 7 8\n",
+          "expected_output": "4",
+          "is_hidden": true,
+          "ordinal": 4
+        }
+      ]
+    },
+    {
+      "slug": "container-with-most-water",
+      "title": "Container With Most Water",
+      "difficulty": "MEDIUM",
+      "topics": [
+        "Two Pointers",
+        "Arrays"
+      ],
+      "statement_markdown": "You are given an integer array `height` of length `n`. There are `n` vertical lines drawn such that the two endpoints of the `i`th line are `(i, 0)` and `(i, height[i])`.\n\nFind two lines that together with the x-axis form a container, such that the container contains the most water.\n\nReturn the maximum amount of water a container can store.",
+      "constraints_markdown": "- `n == height.length`\n- `2 <= n <= 10^5`\n- `0 <= height[i] <= 10^4`.",
+      "starter_code": {
+        "java": "import java.util.*;\nimport java.io.*;\n\nclass Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String line = br.readLine();\n        if (line == null) return;\n        line = line.trim();\n        if (line.isEmpty()) return;\n        String[] parts = line.split(\"\\s+\");\n        int[] height = new int[parts.length];\n        for (int i = 0; i < parts.length; i++) height[i] = Integer.parseInt(parts[i]);\n        System.out.print(maxArea(height));\n    }\n\n    static int maxArea(int[] height) {\n        // TODO: implement\n        return 0;\n    }\n}\n",
+        "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint maxArea(const vector<int>& height) {\n    // TODO: implement\n    return 0;\n}\n\nint main() {\n    string line;\n    if (!getline(cin, line)) return 0;\n    vector<int> h; stringstream ss(line); int x;\n    while (ss >> x) h.push_back(x);\n    cout << maxArea(h);\n    return 0;\n}\n",
+        "python": "import sys\n\ndef max_area(height):\n    # TODO: implement\n    return 0\n\nif __name__ == \"__main__\":\n    line = sys.stdin.read().strip()\n    if not line:\n        sys.exit(0)\n    height = list(map(int, line.split()))\n    print(max_area(height))\n"
+      },
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "is_active": true,
+      "test_cases": [
+        {
+          "input": "1 8 6 2 5 4 8 3 7\n",
+          "expected_output": "49",
+          "is_hidden": false,
+          "ordinal": 0
+        },
+        {
+          "input": "1 1\n",
+          "expected_output": "1",
+          "is_hidden": false,
+          "ordinal": 1
+        },
+        {
+          "input": "4 3 2 1 4\n",
+          "expected_output": "16",
+          "is_hidden": true,
+          "ordinal": 2
+        },
+        {
+          "input": "1 2 1\n",
+          "expected_output": "2",
+          "is_hidden": true,
+          "ordinal": 3
+        },
+        {
+          "input": "0 2\n",
+          "expected_output": "0",
+          "is_hidden": true,
+          "ordinal": 4
+        }
+      ]
+    },
+    {
+      "slug": "longest-substring-without-repeating-characters",
+      "title": "Longest Substring Without Repeating Characters",
+      "difficulty": "MEDIUM",
+      "topics": [
+        "Sliding Window",
+        "String",
+        "Hash Map"
+      ],
+      "statement_markdown": "Given a string `s`, find the length of the longest substring without repeating characters.\n\nNote: the input is the string `s` on a single line (it may be empty). Output the length.",
+      "constraints_markdown": "- `0 <= s.length <= 5 * 10^4`\n- `s` consists of English letters, digits, symbols and spaces.",
+      "starter_code": {
+        "java": "import java.util.*;\nimport java.io.*;\n\nclass Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String s = br.readLine();\n        if (s == null) s = \"\";\n        if (s.endsWith(\"\r\")) s = s.substring(0, s.length()-1);\n        System.out.print(lengthOfLongestSubstring(s));\n    }\n\n    static int lengthOfLongestSubstring(String s) {\n        // TODO: implement\n        return 0;\n    }\n}\n",
+        "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint lengthOfLongestSubstring(const string& s) {\n    // TODO: implement\n    return 0;\n}\n\nint main() {\n    string s;\n    if (!getline(cin, s)) { cout << 0; return 0; }\n    if (!s.empty() && s.back() == '\r') s.pop_back();\n    cout << lengthOfLongestSubstring(s);\n    return 0;\n}\n",
+        "python": "import sys\n\ndef length_of_longest_substring(s: str) -> int:\n    # TODO: implement\n    return 0\n\nif __name__ == \"__main__\":\n    line = sys.stdin.readline()\n    if line is None:\n        line = ''\n    if line.endswith('\n'):\n        line = line[:-1]\n    if line.endswith('\r'):\n        line = line[:-1]\n    print(length_of_longest_substring(line))\n"
+      },
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "is_active": true,
+      "test_cases": [
+        {
+          "input": "abcabcbb\n",
+          "expected_output": "3",
+          "is_hidden": false,
+          "ordinal": 0
+        },
+        {
+          "input": "bbbbb\n",
+          "expected_output": "1",
+          "is_hidden": false,
+          "ordinal": 1
+        },
+        {
+          "input": "pwwkew\n",
+          "expected_output": "3",
+          "is_hidden": true,
+          "ordinal": 2
+        },
+        {
+          "input": "\n",
+          "expected_output": "0",
+          "is_hidden": true,
+          "ordinal": 3
+        },
+        {
+          "input": "dvdf\n",
+          "expected_output": "3",
+          "is_hidden": true,
+          "ordinal": 4
+        }
+      ]
+    },
+    {
+      "slug": "coin-change",
+      "title": "Coin Change",
+      "difficulty": "MEDIUM",
+      "topics": [
+        "Dynamic Programming",
+        "Arrays"
+      ],
+      "statement_markdown": "You are given an integer array `coins` representing coins of different denominations and an integer `amount` representing a total amount of money.\n\nReturn the fewest number of coins that you need to make up that amount. If that amount of money cannot be made up by any combination of the coins, return `-1`.\n\nYou may assume that you have an infinite number of each kind of coin.",
+      "constraints_markdown": "- `1 <= coins.length <= 12`\n- `1 <= coins[i] <= 2^31 - 1`\n- `0 <= amount <= 10^4`.",
+      "starter_code": {
+        "java": "import java.util.*;\nimport java.io.*;\n\nclass Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String line1 = br.readLine();\n        String line2 = br.readLine();\n        if (line1 == null || line2 == null) return;\n        line1 = line1.trim(); line2 = line2.trim();\n        String[] parts = line1.isEmpty() ? new String[0] : line1.split(\"\\s+\");\n        int[] coins = new int[parts.length];\n        for (int i = 0; i < parts.length; i++) coins[i] = Integer.parseInt(parts[i]);\n        int amount = Integer.parseInt(line2);\n        System.out.print(coinChange(coins, amount));\n    }\n\n    static int coinChange(int[] coins, int amount) {\n        // TODO: implement\n        return -1;\n    }\n}\n",
+        "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint coinChange(vector<int>& coins, int amount) {\n    // TODO: implement\n    return -1;\n}\n\nint main() {\n    string line1, line2;\n    if (!getline(cin, line1)) return 0;\n    if (!getline(cin, line2)) return 0;\n    vector<int> coins; stringstream ss(line1); int x;\n    while (ss >> x) coins.push_back(x);\n    int amount = stoi(line2);\n    cout << coinChange(coins, amount);\n    return 0;\n}\n",
+        "python": "import sys\n\ndef coin_change(coins, amount):\n    # TODO: implement\n    return -1\n\nif __name__ == \"__main__\":\n    data = sys.stdin.read().strip().splitlines()\n    if len(data) < 2:\n        sys.exit(0)\n    coins = list(map(int, data[0].strip().split())) if data[0].strip() else []\n    amount = int(data[1].strip())\n    print(coin_change(coins, amount))\n"
+      },
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "is_active": true,
+      "test_cases": [
+        {
+          "input": "1 2 5\n11\n",
+          "expected_output": "3",
+          "is_hidden": false,
+          "ordinal": 0
+        },
+        {
+          "input": "2\n3\n",
+          "expected_output": "-1",
+          "is_hidden": false,
+          "ordinal": 1
+        },
+        {
+          "input": "1\n0\n",
+          "expected_output": "0",
+          "is_hidden": true,
+          "ordinal": 2
+        },
+        {
+          "input": "1 3 4\n6\n",
+          "expected_output": "2",
+          "is_hidden": true,
+          "ordinal": 3
+        },
+        {
+          "input": "186 419 83 408\n6249\n",
+          "expected_output": "20",
+          "is_hidden": true,
+          "ordinal": 4
+        }
+      ]
+    },
+    {
+      "slug": "number-of-islands",
+      "title": "Number of Islands",
+      "difficulty": "MEDIUM",
+      "topics": [
+        "Graphs",
+        "BFS",
+        "DFS",
+        "Matrix"
+      ],
+      "statement_markdown": "Given an `m x n` 2D binary grid which represents a map of `'1'`s (land) and `'0'`s (water), return the number of islands.\n\nAn island is surrounded by water and is formed by connecting adjacent lands horizontally or vertically. You may assume all four edges of the grid are surrounded by water.\n\nInput format:\n- Line 1: `m n`\n- Next `m` lines: each row of the grid (characters `0`/`1` without spaces, or space-separated).",
+      "constraints_markdown": "- `m == grid.length`\n- `n == grid[i].length`\n- `1 <= m, n <= 100`\n- `grid[i][j]` is `'0'` or `'1'`.",
+      "starter_code": {
+        "java": "import java.util.*;\nimport java.io.*;\n\nclass Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String first = br.readLine();\n        if (first == null) return;\n        first = first.trim();\n        if (first.isEmpty()) return;\n        String[] mn = first.split(\"\\s+\");\n        int m = Integer.parseInt(mn[0]);\n        int n = mn.length > 1 ? Integer.parseInt(mn[1]) : 0;\n        char[][] grid = new char[m][n];\n        for (int i = 0; i < m; i++) {\n            String line = br.readLine();\n            if (line == null) line = \"\";\n            line = line.trim();\n            if (line.contains(\" \")) {\n                String[] parts = line.split(\"\\s+\");\n                for (int j = 0; j < n && j < parts.length; j++) grid[i][j] = parts[j].charAt(0);\n            } else {\n                for (int j = 0; j < n && j < line.length(); j++) grid[i][j] = line.charAt(j);\n            }\n        }\n        System.out.print(numIslands(grid));\n    }\n\n    static int numIslands(char[][] grid) {\n        // TODO: implement\n        return 0;\n    }\n}\n",
+        "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint numIslands(vector<vector<char>>& grid) {\n    // TODO: implement\n    return 0;\n}\n\nint main() {\n    string first;\n    if (!getline(cin, first)) return 0;\n    while(!first.empty() && (first.back()=='\r'||first.back()==' ')) first.pop_back();\n    stringstream ss(first);\n    int m, n; ss >> m >> n;\n    vector<vector<char>> grid(m, vector<char>(n, '0'));\n    for (int i = 0; i < m; i++) {\n        string line;\n        if (!getline(cin, line)) line = \"\";\n        while(!line.empty() && (line.back()=='\r')) line.pop_back();\n        if (line.find(' ') != string::npos) {\n            stringstream rs(line);\n            for (int j = 0; j < n; j++) { string tok; rs >> tok; if(!tok.empty()) grid[i][j]=tok[0]; }\n        } else {\n            for (int j = 0; j < n && j < (int)line.size(); j++) grid[i][j] = line[j];\n        }\n    }\n    cout << numIslands(grid);\n    return 0;\n}\n",
+        "python": "import sys\nsys.setrecursionlimit(10**7)\n\ndef num_islands(grid):\n    # TODO: implement\n    return 0\n\nif __name__ == \"__main__\":\n    data = sys.stdin.read().strip().splitlines()\n    if not data:\n        sys.exit(0)\n    m, n = map(int, data[0].strip().split())\n    grid = []\n    for i in range(m):\n        line = data[1 + i].strip() if 1 + i < len(data) else ''\n        if ' ' in line:\n            row = line.split()\n        else:\n            row = list(line)\n        row = (row + ['0'] * n)[:n]\n        grid.append(row)\n    print(num_islands(grid))\n"
+      },
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "is_active": true,
+      "test_cases": [
+        {
+          "input": "4 5\n11110\n11010\n11000\n00000\n",
+          "expected_output": "1",
+          "is_hidden": false,
+          "ordinal": 0
+        },
+        {
+          "input": "4 5\n11000\n11000\n00100\n00011\n",
+          "expected_output": "3",
+          "is_hidden": false,
+          "ordinal": 1
+        },
+        {
+          "input": "1 1\n1\n",
+          "expected_output": "1",
+          "is_hidden": true,
+          "ordinal": 2
+        },
+        {
+          "input": "1 1\n0\n",
+          "expected_output": "0",
+          "is_hidden": true,
+          "ordinal": 3
+        },
+        {
+          "input": "3 3\n101\n010\n101\n",
+          "expected_output": "5",
+          "is_hidden": true,
+          "ordinal": 4
+        }
+      ]
+    },
+    {
+      "slug": "merge-k-sorted-lists",
+      "title": "Merge K Sorted Lists",
+      "difficulty": "HARD",
+      "topics": [
+        "Heap",
+        "Linked List",
+        "Divide and Conquer"
+      ],
+      "statement_markdown": "You are given an array of `k` linked-lists, each linked-list is sorted in ascending order.\n\nMerge all the linked-lists into one sorted linked-list and return it.\n\nInput format:\n- Line 1: `k`\n- Next `k` lines: space-separated integers representing a sorted linked list (empty line means an empty list)\n\nOutput format:\n- The merged list as space-separated integers on one line. If the result is empty, output an empty line.",
+      "constraints_markdown": "- `k == lists.length`\n- `0 <= k <= 10^4`\n- `0 <= lists[i].length <= 500`\n- `-10^4 <= lists[i][j] <= 10^4`\n- `lists[i]` is sorted in ascending order.\n- The sum of `lists[i].length` will not exceed `10^4`.",
+      "starter_code": {
+        "java": "import java.util.*;\nimport java.io.*;\n\nclass Main {\n    static class ListNode {\n        int val; ListNode next;\n        ListNode(int v){ val=v; }\n    }\n\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String kLine = br.readLine();\n        if (kLine == null) return;\n        kLine = kLine.trim();\n        int k = Integer.parseInt(kLine);\n        ListNode[] lists = new ListNode[k];\n        for (int i = 0; i < k; i++) {\n            String line = br.readLine();\n            if (line == null) line = \"\";\n            line = line.trim();\n            if (line.isEmpty()) { lists[i] = null; continue; }\n            String[] parts = line.split(\"\\s+\");\n            ListNode dummy = new ListNode(0), cur = dummy;\n            for (String p : parts) { cur.next = new ListNode(Integer.parseInt(p)); cur = cur.next; }\n            lists[i] = dummy.next;\n        }\n        ListNode res = mergeKLists(lists);\n        StringBuilder sb = new StringBuilder();\n        while (res != null) {\n            if (sb.length() > 0) sb.append(\" \");\n            sb.append(res.val);\n            res = res.next;\n        }\n        System.out.print(sb.toString());\n    }\n\n    static ListNode mergeKLists(ListNode[] lists) {\n        // TODO: implement\n        return null;\n    }\n}\n",
+        "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct ListNode {\n    int val;\n    ListNode* next;\n    ListNode(int x): val(x), next(NULL) {}\n};\n\nListNode* mergeKLists(vector<ListNode*>& lists) {\n    // TODO: implement\n    return NULL;\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(NULL);\n    string kLine;\n    if (!getline(cin, kLine)) return 0;\n    if (!kLine.empty() && kLine.back()=='\r') kLine.pop_back();\n    int k = stoi(kLine);\n    vector<ListNode*> lists(k, NULL);\n    for (int i = 0; i < k; i++) {\n        string line;\n        if (!getline(cin, line)) line = \"\";\n        if (!line.empty() && line.back()=='\r') line.pop_back();\n        // trim\n        size_t a = line.find_first_not_of(\" \t\r\n\");\n        size_t b = line.find_last_not_of(\" \t\r\n\");\n        if (a == string::npos) { lists[i] = NULL; continue; }\n        line = line.substr(a, b-a+1);\n        if (line.empty()) { lists[i] = NULL; continue; }\n        stringstream ss(line);\n        int v; ListNode dummy(0); ListNode* cur = &dummy;\n        while (ss >> v) { cur->next = new ListNode(v); cur = cur->next; }\n        lists[i] = dummy.next;\n    }\n    ListNode* res = mergeKLists(lists);\n    bool first = true;\n    while (res) {\n        if (!first) cout << \" \";\n        cout << res->val;\n        first = false;\n        res = res->next;\n    }\n    return 0;\n}\n",
+        "python": "import sys, heapq\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef merge_k_lists(lists):\n    # TODO: implement\n    return None\n\nif __name__ == \"__main__\":\n    data = sys.stdin.read().splitlines()\n    if not data:\n        sys.exit(0)\n    k = int(data[0].strip())\n    lists = []\n    for i in range(k):\n        line = data[1+i] if 1+i < len(data) else \"\"\n        line = line.strip()\n        if not line:\n            lists.append(None)\n            continue\n        vals = list(map(int, line.split()))\n        dummy = ListNode(0)\n        cur = dummy\n        for v in vals:\n            cur.next = ListNode(v)\n            cur = cur.next\n        lists.append(dummy.next)\n    res = merge_k_lists(lists)\n    out = []\n    while res:\n        out.append(str(res.val))\n        res = res.next\n    sys.stdout.write(\" \".join(out))\n"
+      },
+      "time_limit_ms": 3000,
+      "memory_limit_mb": 256,
+      "is_active": true,
+      "test_cases": [
+        {
+          "input": "3\n1 4 5\n1 3 4\n2 6\n",
+          "expected_output": "1 1 2 3 4 4 5 6",
+          "is_hidden": false,
+          "ordinal": 0
+        },
+        {
+          "input": "1\n\n",
+          "expected_output": "",
+          "is_hidden": false,
+          "ordinal": 1
+        },
+        {
+          "input": "2\n\n\n",
+          "expected_output": "",
+          "is_hidden": true,
+          "ordinal": 2
+        },
+        {
+          "input": "3\n-2 -1 -1\n\n-3 -2\n",
+          "expected_output": "-3 -2 -2 -1 -1",
+          "is_hidden": true,
+          "ordinal": 3
+        },
+        {
+          "input": "2\n1\n0\n",
+          "expected_output": "0 1",
+          "is_hidden": true,
+          "ordinal": 4
+        }
+      ]
+    },
+    {
+      "slug": "sliding-window-maximum",
+      "title": "Sliding Window Maximum",
+      "difficulty": "HARD",
+      "topics": [
+        "Sliding Window",
+        "Heap",
+        "Deque",
+        "Arrays"
+      ],
+      "statement_markdown": "You are given an array of integers `nums` and an integer `k`. There is a sliding window of size `k` which is moving from the very left of the array to the very right. You can only see the `k` numbers in the window. Each time the sliding window moves right by one position.\n\nReturn the max sliding window as space-separated integers.\n\nInput format:\n- Line 1: space-separated `nums`\n- Line 2: `k`",
+      "constraints_markdown": "- `1 <= nums.length <= 10^5`\n- `-10^4 <= nums[i] <= 10^4`\n- `1 <= k <= nums.length`.",
+      "starter_code": {
+        "java": "import java.util.*;\nimport java.io.*;\n\nclass Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String line1 = br.readLine();\n        String line2 = br.readLine();\n        if (line1 == null || line2 == null) return;\n        line1 = line1.trim(); line2 = line2.trim();\n        String[] parts = line1.isEmpty() ? new String[0] : line1.split(\"\\s+\");\n        int[] nums = new int[parts.length];\n        for (int i = 0; i < parts.length; i++) nums[i] = Integer.parseInt(parts[i]);\n        int k = Integer.parseInt(line2);\n        int[] ans = maxSlidingWindow(nums, k);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < ans.length; i++) {\n            if (i > 0) sb.append(\" \");\n            sb.append(ans[i]);\n        }\n        System.out.print(sb.toString());\n    }\n\n    static int[] maxSlidingWindow(int[] nums, int k) {\n        // TODO: implement\n        return new int[0];\n    }\n}\n",
+        "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> maxSlidingWindow(vector<int>& nums, int k) {\n    // TODO: implement\n    return {};\n}\n\nint main() {\n    string line1, line2;\n    if (!getline(cin, line1)) return 0;\n    if (!getline(cin, line2)) return 0;\n    vector<int> nums; stringstream ss(line1); int x;\n    while (ss >> x) nums.push_back(x);\n    int k = stoi(line2);\n    vector<int> ans = maxSlidingWindow(nums, k);\n    for (size_t i = 0; i < ans.size(); i++) {\n        if (i) cout << \" \";\n        cout << ans[i];\n    }\n    return 0;\n}\n",
+        "python": "import sys\n\ndef max_sliding_window(nums, k):\n    # TODO: implement\n    return []\n\nif __name__ == \"__main__\":\n    data = sys.stdin.read().strip().splitlines()\n    if len(data) < 2:\n        sys.exit(0)\n    nums = list(map(int, data[0].strip().split())) if data[0].strip() else []\n    k = int(data[1].strip())\n    ans = max_sliding_window(nums, k)\n    print(\" \".join(map(str, ans)))\n"
+      },
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "is_active": true,
+      "test_cases": [
+        {
+          "input": "1 3 -1 -3 5 3 6 7\n3\n",
+          "expected_output": "3 3 5 5 6 7",
+          "is_hidden": false,
+          "ordinal": 0
+        },
+        {
+          "input": "1\n1\n",
+          "expected_output": "1",
+          "is_hidden": false,
+          "ordinal": 1
+        },
+        {
+          "input": "1 -1\n1\n",
+          "expected_output": "1 -1",
+          "is_hidden": true,
+          "ordinal": 2
+        },
+        {
+          "input": "9 11\n2\n",
+          "expected_output": "11",
+          "is_hidden": true,
+          "ordinal": 3
+        },
+        {
+          "input": "4 -2\n2\n",
+          "expected_output": "4",
+          "is_hidden": true,
+          "ordinal": 4
+        }
+      ]
+    },
+    {
+      "slug": "trapping-rain-water",
+      "title": "Trapping Rain Water",
+      "difficulty": "HARD",
+      "topics": [
+        "Two Pointers",
+        "Stack",
+        "Arrays",
+        "Dynamic Programming"
+      ],
+      "statement_markdown": "Given `n` non-negative integers representing an elevation map where the width of each bar is `1`, compute how much water it can trap after raining.\n\nInput: a single line of space-separated heights.\nOutput: the total trapped water.",
+      "constraints_markdown": "- `n == height.length`\n- `1 <= n <= 2 * 10^4`\n- `0 <= height[i] <= 10^5`.",
+      "starter_code": {
+        "java": "import java.util.*;\nimport java.io.*;\n\nclass Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String line = br.readLine();\n        if (line == null) return;\n        line = line.trim();\n        if (line.isEmpty()) { System.out.print(\"0\"); return; }\n        String[] parts = line.split(\"\\s+\");\n        int[] h = new int[parts.length];\n        for (int i = 0; i < parts.length; i++) h[i] = Integer.parseInt(parts[i]);\n        System.out.print(trap(h));\n    }\n\n    static int trap(int[] height) {\n        // TODO: implement\n        return 0;\n    }\n}\n",
+        "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint trap(vector<int>& height) {\n    // TODO: implement\n    return 0;\n}\n\nint main() {\n    string line;\n    if (!getline(cin, line)) return 0;\n    vector<int> h; stringstream ss(line); int x;\n    while (ss >> x) h.push_back(x);\n    cout << trap(h);\n    return 0;\n}\n",
+        "python": "import sys\n\ndef trap(height):\n    # TODO: implement\n    return 0\n\nif __name__ == \"__main__\":\n    line = sys.stdin.read().strip()\n    if not line:\n        print(0)\n        sys.exit(0)\n    height = list(map(int, line.split()))\n    print(trap(height))\n"
+      },
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "is_active": true,
+      "test_cases": [
+        {
+          "input": "0 1 0 2 1 0 1 3 2 1 2 1\n",
+          "expected_output": "6",
+          "is_hidden": false,
+          "ordinal": 0
+        },
+        {
+          "input": "4 2 0 3 2 5\n",
+          "expected_output": "9",
+          "is_hidden": false,
+          "ordinal": 1
+        },
+        {
+          "input": "1 2 3 4 5\n",
+          "expected_output": "0",
+          "is_hidden": true,
+          "ordinal": 2
+        },
+        {
+          "input": "5 4 1 2\n",
+          "expected_output": "1",
+          "is_hidden": true,
+          "ordinal": 3
+        },
+        {
+          "input": "2 0 2\n",
+          "expected_output": "2",
+          "is_hidden": true,
+          "ordinal": 4
+        }
+      ]
+    },
+    {
+      "slug": "minimum-window-substring",
+      "title": "Minimum Window Substring",
+      "difficulty": "HARD",
+      "topics": [
+        "Sliding Window",
+        "Hash Map",
+        "String"
+      ],
+      "statement_markdown": "Given two strings `s` and `t`, return the minimum window substring of `s` such that every character in `t` (including duplicates) is included in the window. If there is no such substring, return an empty string.\n\nInput format:\n- Line 1: string `s`\n- Line 2: string `t`\n\nOutput: the minimum window substring (or empty).",
+      "constraints_markdown": "- `m == s.length`\n- `n == t.length`\n- `1 <= m, n <= 10^5`\n- `s` and `t` consist of uppercase and lowercase English letters.",
+      "starter_code": {
+        "java": "import java.util.*;\nimport java.io.*;\n\nclass Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        String s = br.readLine();\n        String t = br.readLine();\n        if (s == null) s = \"\";\n        if (t == null) t = \"\";\n        if (s.endsWith(\"\r\")) s = s.substring(0, s.length()-1);\n        if (t.endsWith(\"\r\")) t = t.substring(0, t.length()-1);\n        // don't trim internal spaces; but problem states letters only\n        s = s.trim();\n        t = t.trim();\n        System.out.print(minWindow(s, t));\n    }\n\n    static String minWindow(String s, String t) {\n        // TODO: implement\n        return \"\";\n    }\n}\n",
+        "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstring minWindow(string s, string t) {\n    // TODO: implement\n    return \"\";\n}\n\nint main() {\n    string s, t;\n    if (!getline(cin, s)) return 0;\n    if (!getline(cin, t)) t = \"\";\n    if (!s.empty() && s.back()=='\r') s.pop_back();\n    if (!t.empty() && t.back()=='\r') t.pop_back();\n    // trim\n    auto trim = [](string &x){\n        while(!x.empty() && (x.back()==' '||x.back()=='\t'||x.back()=='\r')) x.pop_back();\n        size_t a=x.find_first_not_of(\" \t\r\n\");\n        if(a==string::npos) x=\"\"; else x=x.substr(a);\n    };\n    trim(s); trim(t);\n    cout << minWindow(s, t);\n    return 0;\n}\n",
+        "python": "import sys\n\ndef min_window(s: str, t: str) -> str:\n    # TODO: implement\n    return \"\"\n\nif __name__ == \"__main__\":\n    data = sys.stdin.read().splitlines()\n    if len(data) < 2:\n        # maybe s and t on same? handle gracefully\n        s = data[0].strip() if data else \"\"\n        t = \"\"\n    else:\n        s = data[0].rstrip('\r')\n        t = data[1].rstrip('\r').strip()\n        s = s.strip()\n    print(min_window(s, t))\n"
+      },
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "is_active": true,
+      "test_cases": [
+        {
+          "input": "ADOBECODEBANC\nABC\n",
+          "expected_output": "BANC",
+          "is_hidden": false,
+          "ordinal": 0
+        },
+        {
+          "input": "a\na\n",
+          "expected_output": "a",
+          "is_hidden": false,
+          "ordinal": 1
+        },
+        {
+          "input": "a\naa\n",
+          "expected_output": "",
+          "is_hidden": true,
+          "ordinal": 2
+        },
+        {
+          "input": "ab\nb\n",
+          "expected_output": "b",
+          "is_hidden": true,
+          "ordinal": 3
+        },
+        {
+          "input": "bbaa\naba\n",
+          "expected_output": "baa",
+          "is_hidden": true,
+          "ordinal": 4
+        }
+      ]
+    }
+  ]
+}
