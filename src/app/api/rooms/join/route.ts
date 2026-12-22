@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureProfile } from "@/lib/supabase/profile";
 import { joinRoomSchema } from "@/lib/validators";
+import { extractRoomCode } from "@/lib/utils";
 
 export async function POST(request: Request) {
   try {
@@ -13,9 +14,15 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const body = await request.json();
-    const parsed = joinRoomSchema.safeParse(body);
-    if (!parsed.success) return NextResponse.json({ error: "Invalid room code" }, { status: 400 });
+    const body = await request.json().catch(() => null);
+    const rawCode = typeof body?.code === "string" ? body.code : "";
+    const parsed = joinRoomSchema.safeParse({ code: extractRoomCode(rawCode) });
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Enter a valid six-character room code or paste a full invite link." },
+        { status: 400 },
+      );
+    }
 
     const code = parsed.data.code.toUpperCase();
     const admin = createAdminClient();

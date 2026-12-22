@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Swords, Users, Clock, ListFilter, Sparkles, ArrowRight, ArrowUpRight, Loader2, ShieldCheck, ExternalLink } from "lucide-react";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { MODE_CONFIG, type DifficultyMode, type RoomMode } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, extractRoomCode } from "@/lib/utils";
 import { PageHeader, SectionTitle } from "@/components/ui";
 
 const TOPIC_OPTIONS = ["Arrays", "Two Pointers", "Sliding Window", "Stack", "Binary Search", "Dynamic Programming", "Graphs", "Trees", "Hash Map", "Heap", "String", "Matrix"];
@@ -55,11 +55,13 @@ export default function LobbyPage() {
 
   async function handleJoin(e: React.FormEvent) {
     e.preventDefault();
-    if (joinCode.length !== 6) return;
+    const code = extractRoomCode(joinCode);
+    if (code.length !== 6) { setError("Enter a six-character room code or paste a full invite link."); return; }
+    setJoinCode(code);
     setError("");
     setJoining(true);
     try {
-      const data = await api("/api/rooms/join", { code: joinCode });
+      const data = await api("/api/rooms/join", { code });
       router.push(`/room/${data.room.code}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to join room");
@@ -229,13 +231,20 @@ export default function LobbyPage() {
 
           <form onSubmit={handleJoin} className="panel p-5">
             <h2 className="text-sm font-semibold text-ink">Join with a code</h2>
-            <p className="mt-1.5 text-xs leading-5 text-muted">Got a six-character code from a friend?</p>
-            <label className="label mt-5">Room code</label>
+            <p className="mt-1.5 text-xs leading-5 text-muted">Paste an invite link or enter a six-character code.</p>
+            <label className="label mt-5">Room code or invite link</label>
             <input
               value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setJoinCode(raw.length > 6 && /[/:?\s]/.test(raw) ? raw : extractRoomCode(raw));
+              }}
+              onPaste={(e) => {
+                e.preventDefault();
+                setJoinCode(extractRoomCode(e.clipboardData.getData("text")));
+              }}
               placeholder="ABC123"
-              aria-label="Room code"
+              aria-label="Room code or invite link"
               className="field mono text-center text-xl uppercase tracking-[0.3em]"
             />
             <button type="submit" disabled={joining || joinCode.length !== 6} className="btn btn-secondary mt-3 w-full">

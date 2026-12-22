@@ -12,9 +12,6 @@ interface EnabledProviders {
 }
 
 function getEmailAuthErrorMessage(error: unknown, fallback: string) {
-  if (error instanceof Error && error.message.toLowerCase().includes("email rate limit")) {
-    return "Supabase has temporarily limited emails sent by this project. Wait before requesting another email. For a lasting fix, configure a custom SMTP provider in Supabase Auth settings; this limit cannot be raised from the app.";
-  }
   return error instanceof Error ? error.message : fallback;
 }
 
@@ -132,11 +129,17 @@ export function LoginForm({
         });
         const data = (await res.json().catch(() => ({}))) as {
           error?: string;
+          code?: string;
           message?: string;
           signedIn?: boolean;
           redirectTo?: string;
         };
-        if (!res.ok) throw new Error(data.error ?? "Could not create account.");
+        if (!res.ok) {
+          if (data.code === "email_delivery_failed" || data.code === "already_exists") {
+            setCanResend(true);
+          }
+          throw new Error(data.error ?? "Could not create account.");
+        }
         if (data.signedIn) {
           window.location.href = data.redirectTo ?? next;
           return;

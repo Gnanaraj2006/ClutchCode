@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureProfile } from "@/lib/supabase/profile";
+import { confirmationEmailHtml, sendEmail } from "@/lib/email";
 import {
-  createRouteSupabaseClient,
-  ensureAuthConfiguredResponse,
-  formatAuthError,
-  getRequestOrigin,
-} from "@/lib/supabase/auth-route";
+  buildAuthCallbackUrl,
+  findAuthUserByEmail,
+  generateAuthLink,
+} from "@/lib/supabase/auth-links";
+import { ensureAuthConfiguredResponse, getRequestOrigin } from "@/lib/supabase/auth-route";
 import { sanitizeNextPath } from "@/lib/utils";
 
 const signupSchema = z.object({
@@ -32,62 +33,93 @@ export async function POST(request: Request) {
 
     const { email, password } = parsed.data;
     const next = sanitizeNextPath(parsed.data.next, "/dashboard");
-    const emailRedirectTo = `${getRequestOrigin(request)}/auth/callback?next=${encodeURIComponent(next)}`;
-    const { supabase, applyCookies } = createRouteSupabaseClient(request);
+    const origin = getRequestOrigin(request);
+    const admin = createAdminClient();
 
-    const { data, error } = await supabase.auth.signUp({
+    const existing = await findAuthUserByEmail(email);
+    if (existing) {
+      return NextResponse.json(
+        {
+          error: "An account with this email already exists. Switch to Sign in or resend your confirmation email.",
+          code: "already_exists",
+        },
+        { status: 409 },
+      );
+    }
+
+    // admin.createUser never sends Supabase's built-in confirmation email.
+    const { data: created, error: createError } = await admin.auth.admin.createUser({
       email,
       password,
-      options: { emailRedirectTo },
+      email_confirm: false,
     });
 
-    if (error) {
-      const formatted = formatAuthError(error.message);
-      return applyCookies(
-        NextResponse.json(
-          { error: formatted.message, code: formatted.code },
-          { status: error.status ?? 400 },
-        ),
-      );
-    }
-
-    if (data.session && data.user) {
-      try {
-        const admin = createAdminClient();
-        await ensureProfile(admin, data.user);
-      } catch {
-        // Non-fatal
-      }
-      return applyCookies(
-        NextResponse.json({
-          ok: true,
-          signedIn: true,
-          redirectTo: next,
-        }),
-      );
-    }
-
-    // Anti-enumeration response when account already exists in Supabase.
-    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      return applyCookies(
-        NextResponse.json(
+    if (createError || !created.user) {
+      const msg = createError?.message ?? "Could not create account.";
+      if (msg.toLowerCase().includes("already")) {
+        return NextResponse.json(
           {
-            error: "An account with this email already exists. Switch to Sign in or reset your password.",
+            error: "An account with this email already exists. Switch to Sign in or resend your confirmation email.",
             code: "already_exists",
           },
           { status: 409 },
-        ),
+        );
+      }
+      return NextResponse.json({ error: msg }, { status: createError?.status ?? 400 });
+    }
+
+    try {
+      await ensureProfile(admin, created.user);
+    } catch {
+      // Non-fatal: login/callback also backfills profiles.
+    }
+
+    const link = await generateAuthLink({
+      type: "signup",
+      email,
+      password,
+      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+    });
+
+    if (link.error || !link.data) {
+      return NextResponse.json(
+        { error: link.error ?? "Could not create a confirmation link." },
+        { status: 500 },
       );
     }
 
-    return applyCookies(
-      NextResponse.json({
-        ok: true,
-        signedIn: false,
-        needsEmailConfirmation: true,
-        message: "Account created! Check your email to confirm your account, then sign in.",
-      }),
-    );
+    const callbackUrl = buildAuthCallbackUrl(origin, {
+      tokenHash: link.data.hashedToken,
+      type: link.data.verificationType,
+      next,
+    });
+
+    try {
+      await sendEmail({
+        to: email,
+        subject: "Confirm your ClutchCode account",
+        html: confirmationEmailHtml(callbackUrl, link.data.otp),
+      });
+    } catch (mailError) {
+      console.error("api/auth/signup resend error", mailError);
+      return NextResponse.json(
+        {
+          code: "email_delivery_failed",
+          error:
+            mailError instanceof Error
+              ? `Account created, but confirmation email failed: ${mailError.message}`
+              : "Account created, but the confirmation email could not be sent.",
+        },
+        { status: 502 },
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      signedIn: false,
+      needsEmailConfirmation: true,
+      message: "Account created! Check your email (sent via Resend) to confirm your account, then sign in.",
+    });
   } catch (err) {
     console.error("api/auth/signup error", err);
     return NextResponse.json(

@@ -4,13 +4,13 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { Copy, Check, ArrowLeftRight, Play, Send, Swords, Loader2, Link2, ArrowUpRight } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, extractRoomCode } from "@/lib/utils";
 import type { Room, RoomParticipant, RoomMessage } from "@/lib/types";
 import { Avatar, EmptyState, PageHeader, SectionTitle } from "@/components/ui";
 
 function RoomInner() {
   const params = useParams<{ code: string }>();
-  const code = params.code.toUpperCase();
+  const code = extractRoomCode(params.code ?? "");
   const router = useRouter();
 
   const [room, setRoom] = useState<Room | null>(null);
@@ -160,7 +160,18 @@ function RoomInner() {
 
   async function copyInvite() {
     const link = `${window.location.origin}/room/${code}`;
-    await navigator.clipboard.writeText(link);
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      const el = document.createElement("textarea");
+      el.value = link;
+      el.style.position = "fixed";
+      el.style.opacity = "0";
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      el.remove();
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }

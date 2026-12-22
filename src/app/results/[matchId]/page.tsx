@@ -98,7 +98,9 @@ function ResultsInner() {
           <h1 className={cn("mt-2 text-5xl font-semibold tracking-[-0.055em] sm:text-6xl", headlineTone)}>{headline}</h1>
           <p className="mt-3 text-sm text-muted">
             {myRow?.result === "DQ"
-              ? "You were disqualified for integrity violations."
+              ? violations.some((v) => v.user_id === myRow.user_id)
+                ? "You were disqualified for integrity violations."
+                : "You forfeited this match. Your opponent takes the win."
               : match.is_draw
                 ? "Both sides finished with equal results."
                 : match.winner_team

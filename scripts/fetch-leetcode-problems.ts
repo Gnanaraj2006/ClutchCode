@@ -46,8 +46,41 @@ const difficultyMap = {
   Hard: "HARD",
 } as const;
 
+// Keep official LeetCode tags and add the arena's canonical topic labels so
+// every lobby topic filter finds matching problems reliably.
+const TOPIC_CANONICAL: Record<string, string[]> = {
+  Array: ["Arrays"],
+  "Hash Table": ["Hash Map"],
+  "Graph Theory": ["Graphs"],
+  Tree: ["Trees"],
+  "Binary Tree": ["Trees"],
+  "Binary Search Tree": ["Trees", "Binary Search"],
+  "Heap (Priority Queue)": ["Heap"],
+  "Monotonic Stack": ["Stack", "Sliding Window"],
+  "Monotonic Queue": ["Heap", "Sliding Window"],
+  "Depth-First Search": ["Graphs"],
+  "Breadth-First Search": ["Graphs"],
+  Trie: ["Trees", "String"],
+  "Segment Tree": ["Trees"],
+  "String Matching": ["String"],
+  "Bracket Sequences": ["String", "Stack"],
+  "Topological Sort": ["Graphs"],
+  "Shortest Path": ["Graphs"],
+};
+
+function buildTopics(tags: { name: string }[]): string[] {
+  const result: string[] = [];
+  for (const tag of tags) {
+    if (tag.name && !result.includes(tag.name)) result.push(tag.name);
+    for (const extra of TOPIC_CANONICAL[tag.name] ?? []) {
+      if (!result.includes(extra)) result.push(extra);
+    }
+  }
+  return result.slice(0, 10);
+}
+
 async function main() {
-  const target = Number(process.env.LEETCODE_PROBLEM_COUNT ?? 408);
+  const target = Number(process.env.LEETCODE_PROBLEM_COUNT ?? 650);
   const page = 100;
   const questions: LeetCodeQuestion[] = [];
   let skip = 0;
@@ -94,7 +127,7 @@ async function main() {
       slug: `lc-${q.titleSlug}`,
       title: `${q.questionFrontendId}. ${q.title}`,
       difficulty: difficultyMap[q.difficulty],
-      topics: q.topicTags.map((t) => t.name).slice(0, 8),
+      topics: buildTopics(q.topicTags),
       statement_markdown: `Solve [${q.title} on LeetCode](${url}) in DSA Arena mode. Submit accepted code on LeetCode, then return here and click **Verify solve** to score the battle.\n\nLeetCode owns the problem statement and judging for this mode.`,
       constraints_markdown: "Constraints are shown on the LeetCode problem page.",
       starter_code: {

@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = createRoomSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(

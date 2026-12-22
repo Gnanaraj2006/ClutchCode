@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { passwordResetEmailHtml, sendEmail } from "@/lib/email";
 import {
-  createRouteSupabaseClient,
-  ensureAuthConfiguredResponse,
-  formatAuthError,
-  getRequestOrigin,
-} from "@/lib/supabase/auth-route";
+  buildAuthCallbackUrl,
+  findAuthUserByEmail,
+  generateAuthLink,
+  wasSentRecently,
+} from "@/lib/supabase/auth-links";
+import { ensureAuthConfiguredResponse, getRequestOrigin } from "@/lib/supabase/auth-route";
 
 const forgotSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address."),
@@ -25,26 +27,63 @@ export async function POST(request: Request) {
       );
     }
 
-    const redirectTo = `${getRequestOrigin(request)}/auth/callback?next=${encodeURIComponent("/auth/reset-password")}`;
-    const { supabase, applyCookies } = createRouteSupabaseClient(request);
+    const email = parsed.data.email;
+    const origin = getRequestOrigin(request);
+    const next = "/auth/reset-password";
+    const user = await findAuthUserByEmail(email);
 
-    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo });
-    if (error) {
-      const formatted = formatAuthError(error.message);
-      return applyCookies(
-        NextResponse.json(
-          { error: formatted.message, code: formatted.code },
-          { status: error.status ?? 400 },
-        ),
+    // Anti-enumeration: always report success, only email existing accounts.
+    if (!user) {
+      return NextResponse.json({
+        ok: true,
+        message: "If an account exists for this email, a password reset link is on its way.",
+      });
+    }
+
+    if (wasSentRecently(user.recovery_sent_at, 45)) {
+      return NextResponse.json(
+        { error: "Please wait a few seconds before requesting another reset email." },
+        { status: 429 },
       );
     }
 
-    return applyCookies(
-      NextResponse.json({
-        ok: true,
-        message: "Password reset link sent. Check your email to choose a new password.",
-      }),
-    );
+    const link = await generateAuthLink({
+      type: "recovery",
+      email,
+      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+    });
+
+    if (link.error || !link.data) {
+      return NextResponse.json(
+        { error: link.error ?? "Could not create a password reset link." },
+        { status: 500 },
+      );
+    }
+
+    const callbackUrl = buildAuthCallbackUrl(origin, {
+      tokenHash: link.data.hashedToken,
+      type: link.data.verificationType,
+      next,
+    });
+
+    try {
+      await sendEmail({
+        to: email,
+        subject: "Reset your ClutchCode password",
+        html: passwordResetEmailHtml(callbackUrl, link.data.otp),
+      });
+    } catch (mailError) {
+      console.error("api/auth/forgot error", mailError);
+      return NextResponse.json(
+        { error: mailError instanceof Error ? mailError.message : "Could not send reset email." },
+        { status: 502 },
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      message: "Password reset link sent via Resend. Check your email to choose a new password.",
+    });
   } catch (err) {
     console.error("api/auth/forgot error", err);
     return NextResponse.json(

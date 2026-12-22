@@ -83,13 +83,6 @@ export function formatAuthError(rawMessage: string): { message: string; code?: s
       message: "Invalid email or password. Try again or use Forgot password.",
     };
   }
-  if (msg.includes("email rate limit")) {
-    return {
-      code: "email_rate_limited",
-      message:
-        "Supabase has temporarily limited emails sent by this project. Wait before requesting another email. For a lasting fix, configure a custom SMTP provider in Supabase Auth settings.",
-    };
-  }
   if (msg.includes("rate limit") || msg.includes("too many requests")) {
     return {
       code: "rate_limited",

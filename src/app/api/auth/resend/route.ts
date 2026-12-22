@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { confirmationEmailHtml, sendEmail } from "@/lib/email";
 import {
-  createRouteSupabaseClient,
-  ensureAuthConfiguredResponse,
-  formatAuthError,
-  getRequestOrigin,
-} from "@/lib/supabase/auth-route";
+  buildAuthCallbackUrl,
+  findAuthUserByEmail,
+  generateAuthLink,
+  wasSentRecently,
+} from "@/lib/supabase/auth-links";
+import { ensureAuthConfiguredResponse, getRequestOrigin } from "@/lib/supabase/auth-route";
 import { sanitizeNextPath } from "@/lib/utils";
 
 const resendSchema = z.object({
@@ -27,31 +29,63 @@ export async function POST(request: Request) {
       );
     }
 
+    const email = parsed.data.email;
     const next = sanitizeNextPath(parsed.data.next, "/dashboard");
-    const emailRedirectTo = `${getRequestOrigin(request)}/auth/callback?next=${encodeURIComponent(next)}`;
-    const { supabase, applyCookies } = createRouteSupabaseClient(request);
+    const origin = getRequestOrigin(request);
+    const user = await findAuthUserByEmail(email);
 
-    const { error } = await supabase.auth.resend({
-      type: "signup",
-      email: parsed.data.email,
-      options: { emailRedirectTo },
-    });
-    if (error) {
-      const formatted = formatAuthError(error.message);
-      return applyCookies(
-        NextResponse.json(
-          { error: formatted.message, code: formatted.code },
-          { status: error.status ?? 400 },
-        ),
+    // Anti-enumeration: respond the same for unknown and already-confirmed users.
+    if (!user || user.email_confirmed_at) {
+      return NextResponse.json({
+        ok: true,
+        message: "If this email needs confirmation, a fresh link is on its way. Check your inbox and spam folder.",
+      });
+    }
+
+    if (wasSentRecently(user.confirmation_sent_at, 45)) {
+      return NextResponse.json(
+        { error: "Please wait a few seconds before requesting another confirmation email." },
+        { status: 429 },
       );
     }
 
-    return applyCookies(
-      NextResponse.json({
-        ok: true,
-        message: "Confirmation email sent. Check your inbox and spam folder.",
-      }),
-    );
+    const link = await generateAuthLink({
+      type: "signup",
+      email,
+      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+    });
+
+    if (link.error || !link.data) {
+      return NextResponse.json(
+        { error: link.error ?? "Could not create a confirmation link." },
+        { status: 500 },
+      );
+    }
+
+    const callbackUrl = buildAuthCallbackUrl(origin, {
+      tokenHash: link.data.hashedToken,
+      type: link.data.verificationType,
+      next,
+    });
+
+    try {
+      await sendEmail({
+        to: email,
+        subject: "Confirm your ClutchCode account",
+        html: confirmationEmailHtml(callbackUrl, link.data.otp),
+      });
+    } catch (mailError) {
+      console.error("api/auth/resend error", mailError);
+      return NextResponse.json(
+        { error: mailError instanceof Error ? mailError.message : "Could not send confirmation email." },
+        { status: 502 },
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      message: "Fresh confirmation link sent via Resend. Check your inbox and spam folder.",
+    });
   } catch (err) {
     console.error("api/auth/resend error", err);
     return NextResponse.json(

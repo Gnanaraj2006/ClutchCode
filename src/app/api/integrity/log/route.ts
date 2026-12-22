@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = integrityEventSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
     const { matchId, eventType, metadata } = parsed.data;
@@ -29,7 +29,16 @@ export async function POST(request: Request) {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (!player) return NextResponse.json({ error: "Not a participant in this match" }, { status: 403 });
+    if (!player) {
+      return NextResponse.json({
+        strikes: 0,
+        remaining: 3,
+        disqualified: false,
+        pointDelta: 0,
+        opponentDelta: 0,
+        ignored: true,
+      });
+    }
     if (player.is_dq) {
       return NextResponse.json({
         strikes: await getStrikeCount(admin, matchId, user.id),

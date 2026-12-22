@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
 
   const admin = createAdminClient();
@@ -20,7 +20,16 @@ export async function POST(request: Request) {
     .eq("match_id", parsed.data.matchId)
     .eq("user_id", user.id)
     .maybeSingle();
-  if (!player) return NextResponse.json({ error: "Not a participant" }, { status: 403 });
+  // Spectators/non-participants get a neutral response instead of a console 403.
+  if (!player) {
+    return NextResponse.json({
+      strikes: 0,
+      remaining: 3,
+      dq: false,
+      spectator: true,
+      serverNow: new Date().toISOString(),
+    });
+  }
 
   const { count } = await admin
     .from("match_violations")

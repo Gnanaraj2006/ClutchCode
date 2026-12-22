@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureProfile } from "@/lib/supabase/profile";
-import { expandTopicFilters, isSelectableLeetCodeProblem } from "@/lib/leetcode";
-import type { Problem } from "@/lib/types";
+import { selectMatchProblems } from "@/lib/problem-selection";
 
 export async function POST(request: Request) {
   try {
@@ -14,7 +13,7 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const { roomId } = await request.json();
+    const { roomId } = (await request.json().catch(() => null)) ?? {};
     if (!roomId) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
 
     const admin = createAdminClient();
@@ -42,34 +41,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Teams must be balanced" }, { status: 400 });
     }
 
-    // Select real, free LeetCode-compatible problems only (exclude local drill rows
-    // that may 404, require Premium, or mismatch difficulty on LeetCode).
-    // Uses select("*") so optional migration 0004 columns (leetcode_slug/leetcode_url)
-    // are picked up automatically when present without failing when absent.
     const userIds = (participants ?? []).map((p) => p.user_id as string);
-    let query = admin.from("problems").select("*").eq("is_active", true);
-    if (room.difficulty_mode !== "MIXED") query = query.eq("difficulty", room.difficulty_mode);
-    const expandedTopics = expandTopicFilters((room.topics as string[]) ?? []);
-    if (expandedTopics.length > 0) query = query.overlaps("topics", expandedTopics);
-    const { data: candidates, error: pErr } = await query.limit(1000);
-    if (pErr || !candidates) {
-      console.error("problem selection error", pErr);
-      return NextResponse.json({ error: "Failed to select problems" }, { status: 500 });
-    }
-
-    const leetcodeCandidates = (candidates as Problem[]).filter((p) =>
-      isSelectableLeetCodeProblem(p),
-    );
-
-    if (leetcodeCandidates.length < room.problem_count) {
-      return NextResponse.json(
-        {
-          error: `Not enough verified LeetCode problems match your filters (found ${leetcodeCandidates.length}, need ${room.problem_count}). Try broadening difficulty or topics.`,
-        },
-        { status: 400 },
-      );
-    }
-
     const { data: recent } = await admin
       .from("match_players")
       .select("match_id, matches!inner(problem_ids)")
@@ -82,14 +54,16 @@ export async function POST(request: Request) {
       for (const id of mo?.problem_ids ?? []) recentIds.add(id);
     }
 
-    let pool = leetcodeCandidates.filter((p) => !recentIds.has(p.id));
-    if (pool.length < room.problem_count) pool = [...leetcodeCandidates];
-
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+    const selection = await selectMatchProblems(admin, {
+      difficultyMode: room.difficulty_mode,
+      topics: (room.topics as string[]) ?? [],
+      problemCount: room.problem_count,
+      excludeIds: recentIds,
+    });
+    if (selection.error || !selection.problems) {
+      return NextResponse.json({ error: selection.error }, { status: 400 });
     }
-    const problemIds = pool.slice(0, room.problem_count).map((p) => p.id);
+    const problemIds = selection.problems.map((p) => p.id);
 
     const now = new Date();
     const endsAt = new Date(now.getTime() + Number(room.duration_minutes) * 60_000);

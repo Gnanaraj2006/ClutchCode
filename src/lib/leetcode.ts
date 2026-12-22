@@ -43,14 +43,29 @@ const LEGACY_DRILL_TITLE_MAP: Record<string, string> = {
 const TOPIC_ALIASES: Record<string, string[]> = {
   Arrays: ["Arrays", "Array"],
   Array: ["Array", "Arrays"],
-  "Hash Map": ["Hash Map", "Hash Table"],
+  "Hash Map": ["Hash Map", "Hash Table", "Hash Function"],
   "Hash Table": ["Hash Table", "Hash Map"],
-  Graphs: ["Graphs", "Graph"],
-  Graph: ["Graph", "Graphs"],
-  Trees: ["Trees", "Tree", "Binary Tree"],
+  Graphs: [
+    "Graphs", "Graph", "Graph Theory", "Bipartite Graph", "Directed Acyclic Graph",
+    "Topological Sort", "Shortest Path", "Eulerian Path", "Eulerian Circuit",
+    "Dijkstra's Algorithm", "Bellman–Ford Algorithm", "Kosaraju's Algorithm",
+    "Tarjan's SCC Algorithm",
+  ],
+  Graph: ["Graph", "Graphs", "Graph Theory"],
+  Trees: [
+    "Trees", "Tree", "Binary Tree", "Binary Search Tree", "Trie",
+    "Segment Tree", "Binary Indexed Tree", "Lowest Common Ancestor",
+  ],
   Tree: ["Tree", "Trees", "Binary Tree"],
-  Heap: ["Heap", "Heap (Priority Queue)"],
+  Heap: ["Heap", "Heap (Priority Queue)", "Monotonic Queue"],
   "Heap (Priority Queue)": ["Heap (Priority Queue)", "Heap"],
+  "Two Pointers": ["Two Pointers"],
+  "Sliding Window": ["Sliding Window", "Monotonic Stack"],
+  Stack: ["Stack", "Monotonic Stack"],
+  "Binary Search": ["Binary Search", "Binary Search Tree"],
+  "Dynamic Programming": ["Dynamic Programming", "Memoization", "Knapsack Problem", "0-1 Knapsack", "DP on Trees"],
+  String: ["String", "String Matching", "Bracket Sequences", "Z Algorithm"],
+  Matrix: ["Matrix", "Sweep Line"],
 };
 
 export function expandTopicFilters(topics: string[]): string[] {
@@ -110,6 +125,9 @@ export function isSelectableLeetCodeProblem(
     return true;
   }
   if (isDrillProblem(problem)) return false;
+  // Real LeetCode problems seeded from the official problem list use `lc-<title-slug>`.
+  // This keeps them selectable even when migration 0004 columns are absent.
+  if (/^lc-[a-z0-9-]+$/.test(problem.slug)) return true;
   return VERIFIED_BASE_SLUGS.has(problem.slug);
 }
 
@@ -119,9 +137,11 @@ export function leetCodeTargetForProblem(
 ): LeetCodeTarget {
   const urlSlug = problem.leetcode_url ? slugFromUrl(problem.leetcode_url) : null;
   const baseTitle = stripDrillSuffix(stripLeadingNumber(problem.title));
+  const seededSlug = /^lc-([a-z0-9-]+)$/.exec(problem.slug)?.[1];
   const slug =
     urlSlug
     ?? problem.leetcode_slug
+    ?? seededSlug
     ?? (VERIFIED_BASE_SLUGS.has(problem.slug) ? problem.slug : undefined)
     ?? LEGACY_DRILL_TITLE_MAP[baseTitle]
     ?? slugify(baseTitle);

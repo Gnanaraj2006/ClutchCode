@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { selectProblemsSchema } from "@/lib/validators";
-import { expandTopicFilters, isSelectableLeetCodeProblem } from "@/lib/leetcode";
-import type { Problem } from "@/lib/types";
+import { selectMatchProblems } from "@/lib/problem-selection";
 
 export async function POST(request: Request) {
   try {
@@ -11,7 +10,7 @@ export async function POST(request: Request) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = selectProblemsSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
@@ -38,56 +37,25 @@ export async function POST(request: Request) {
       }
     }
 
-    let query = admin
-      .from("problems")
-      .select("*")
-      .eq("is_active", true);
-
-    if (difficultyMode !== "MIXED") {
-      query = query.eq("difficulty", difficultyMode);
+    const selection = await selectMatchProblems(admin, {
+      difficultyMode,
+      topics,
+      problemCount,
+      excludeIds: recentProblemIds,
+    });
+    if (selection.error || !selection.problems) {
+      return NextResponse.json({ error: selection.error }, { status: 400 });
     }
-    const expandedTopics = expandTopicFilters(topics);
-    if (expandedTopics.length > 0) {
-      query = query.overlaps("topics", expandedTopics);
-    }
-
-    const { data: candidates, error } = await query.limit(1000);
-    if (error) {
-      console.error("select-problems query error", error);
-      return NextResponse.json({ error: "Failed to fetch problems" }, { status: 500 });
-    }
-
-    const validCandidates = ((candidates ?? []) as Problem[]).filter((p) =>
-      isSelectableLeetCodeProblem(p),
-    );
-    let pool = validCandidates.filter((p) => !recentProblemIds.has(p.id));
-
-    // If exclusion leaves too few, relax exclusion (but keep difficulty/topics filters).
-    if (pool.length < problemCount) {
-      pool = [...validCandidates];
-    }
-
-    if (pool.length < problemCount) {
-      return NextResponse.json(
-        { error: `Not enough verified LeetCode problems available for the selected filters (found ${pool.length}, need ${problemCount})` },
-        { status: 400 },
-      );
-    }
-
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    const selected = pool.slice(0, problemCount);
 
     return NextResponse.json({
-      problems: selected.map((p) => ({
+      problems: selection.problems.map((p) => ({
         id: p.id,
         slug: p.slug,
         title: p.title,
         difficulty: p.difficulty,
         topics: p.topics,
       })),
+      relaxed: selection.relaxed,
     });
   } catch (err) {
     console.error("select-problems error", err);

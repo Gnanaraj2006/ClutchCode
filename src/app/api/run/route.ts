@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const parsed = runCodeSchema.safeParse(await request.json());
+    const parsed = runCodeSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
     const { matchId, problemId, language, sourceCode, customInput } = parsed.data;
 

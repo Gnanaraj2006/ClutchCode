@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const parsed = leetcodeVerifySchema.safeParse(await request.json());
+    const parsed = leetcodeVerifySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
     const { matchId, problemId } = parsed.data;
 

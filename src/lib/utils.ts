@@ -34,6 +34,21 @@ export function generateRoomCode(length = 6): string {
   return out;
 }
 
+/**
+ * Accepts a 6-character code, a full `/room/CODE` invite link, or text like
+ * "Room code: ABC123" and returns the normalized uppercase code.
+ */
+export function extractRoomCode(raw: string): string {
+  const input = raw.trim();
+  if (!input) return "";
+  const clean = (value: string) => value.replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, 6);
+  const pathMatch = input.match(/\/room\/([^/?#]+)/i);
+  if (pathMatch) return clean(pathMatch[1]);
+  const queryMatch = input.match(/[?&]code=([^&#]+)/i);
+  if (queryMatch) return clean(decodeURIComponent(queryMatch[1]));
+  return clean(input);
+}
+
 export function normalizeOutput(s: string): string {
   // Normalize line endings and trim trailing whitespace per line, and trim overall.
   return s

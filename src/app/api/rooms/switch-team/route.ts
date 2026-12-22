@@ -7,7 +7,7 @@ export async function POST(request: Request) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const { roomId, team } = await request.json();
+    const { roomId, team } = (await request.json().catch(() => null)) ?? {};
     if (!roomId || (team !== "ALPHA" && team !== "BETA")) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
 
     const admin = createAdminClient();

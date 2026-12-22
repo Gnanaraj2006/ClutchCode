@@ -7,7 +7,7 @@ export async function POST(request: Request) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const { roomId, message } = await request.json();
+    const { roomId, message } = (await request.json().catch(() => null)) ?? {};
     if (!roomId || typeof message !== "string") return NextResponse.json({ error: "Invalid input" }, { status: 400 });
     const trimmed = message.trim();
     if (!trimmed || trimmed.length > 500) return NextResponse.json({ error: "Message must be 1-500 chars" }, { status: 400 });
