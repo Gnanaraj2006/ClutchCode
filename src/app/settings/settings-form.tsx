@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { ArrowLeft, Loader2, Save, CheckCircle2, XCircle } from "lucide-react";
 import type { Language } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { SectionTitle } from "@/components/ui";
 
 export interface SettingsInitial {
   username: string;
@@ -63,89 +64,51 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="glass-panel rounded-2xl p-6 sm:p-8">
+    <form onSubmit={handleSubmit} className="panel animate-enter p-6 sm:p-8">
+      <SectionTitle index="01" title="Profile" />
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Display name">
-          <input
-            value={form.display_name}
-            onChange={(e) => setField("display_name", e.target.value)}
-            maxLength={50}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"
-            placeholder="Your name"
-          />
+          <input value={form.display_name} onChange={(e) => setField("display_name", e.target.value)} maxLength={50} className="field" placeholder="Your name" />
         </Field>
 
         <Field label="Preferred language">
-          <select
-            value={form.preferred_language}
-            onChange={(e) => setField("preferred_language", e.target.value as Language)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"
-          >
+          <select value={form.preferred_language} onChange={(e) => setField("preferred_language", e.target.value as Language)} className="field">
             <option value="python">Python</option>
             <option value="cpp">C++</option>
             <option value="java">Java</option>
           </select>
         </Field>
 
-        <Field label="LeetCode username" hint="Required for LeetCode-link battles" accent>
-          <input
-            value={form.leetcode_handle}
-            onChange={(e) => setField("leetcode_handle", e.target.value)}
-            maxLength={50}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"
-            placeholder="e.g. lee215"
-          />
+        <Field label="LeetCode username" hint="Username or full profile URL · required for battles" accent>
+          <input value={form.leetcode_handle} onChange={(e) => setField("leetcode_handle", e.target.value)} maxLength={200} className="field mono" placeholder="e.g. lee215 or leetcode.com/u/lee215" />
         </Field>
 
         <Field label="GitHub username">
-          <input
-            value={form.github_handle}
-            onChange={(e) => setField("github_handle", e.target.value)}
-            maxLength={39}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"
-            placeholder="octocat"
-          />
+          <input value={form.github_handle} onChange={(e) => setField("github_handle", e.target.value)} maxLength={39} className="field mono" placeholder="octocat" />
         </Field>
 
         <Field label="Codeforces handle">
-          <input
-            value={form.codeforces_handle}
-            onChange={(e) => setField("codeforces_handle", e.target.value)}
-            maxLength={50}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"
-            placeholder="handle"
-          />
+          <input value={form.codeforces_handle} onChange={(e) => setField("codeforces_handle", e.target.value)} maxLength={50} className="field mono" placeholder="handle" />
         </Field>
 
-        <Field label="Bio">
-          <textarea
-            value={form.bio}
-            onChange={(e) => setField("bio", e.target.value)}
-            maxLength={280}
-            rows={3}
-            className="w-full resize-none rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"
-            placeholder="A short bio"
-          />
+        <Field label="Bio" hint={`${form.bio.length}/280`}>
+          <textarea value={form.bio} onChange={(e) => setField("bio", e.target.value)} maxLength={280} rows={3} className="field resize-none" placeholder="A short bio" />
         </Field>
       </div>
 
       {message && (
-        <p className={cn("mt-5 rounded-lg border px-4 py-3 text-sm", message.ok ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200" : "border-rose-500/30 bg-rose-500/10 text-rose-200")}>
-          {message.text}
+        <p className={cn("animate-fade mt-6 flex items-center gap-2 rounded-lg border px-4 py-3 text-sm", message.ok ? "border-positive/25 bg-positive/10 text-positive" : "border-negative/25 bg-negative/10 text-negative")}>
+          {message.ok ? <CheckCircle2 size={15} /> : <XCircle size={15} />} {message.text}
         </p>
       )}
 
-      <div className="mt-7 flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
-        >
+      <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-line-soft pt-6">
+        <button type="submit" disabled={saving} className="btn btn-primary">
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
           {saving ? "Saving..." : "Save settings"}
         </button>
-        <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-5 py-2.5 text-sm text-slate-300 hover:bg-slate-800">
-          <ArrowLeft size={16} /> Back to dashboard
+        <Link href="/dashboard" className="btn btn-ghost">
+          <ArrowLeft size={15} /> Back to dashboard
         </Link>
       </div>
     </form>
@@ -165,11 +128,9 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className={cn("mb-2 block text-xs font-medium uppercase tracking-wider", accent ? "text-amber-400" : "text-slate-400")}>
-        {label}
-      </span>
+      <span className={cn("label", accent && "text-accent")}>{label}</span>
       {children}
-      {hint && <span className="mt-1.5 block text-[11px] text-slate-500">{hint}</span>}
+      {hint && <span className="mono mt-1.5 block text-[10px] text-faint">{hint}</span>}
     </label>
   );
 }

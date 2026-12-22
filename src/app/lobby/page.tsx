@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Swords, Users, Clock, ListFilter, Sparkles } from "lucide-react";
+import { Swords, Users, Clock, ListFilter, Sparkles, ArrowRight, ArrowUpRight, Loader2, ShieldCheck, ExternalLink } from "lucide-react";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { MODE_CONFIG, type DifficultyMode, type JudgeMode, type RoomMode } from "@/lib/types";
+import { MODE_CONFIG, type DifficultyMode, type RoomMode } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { PageHeader, SectionTitle } from "@/components/ui";
 
 const TOPIC_OPTIONS = ["Arrays", "Two Pointers", "Sliding Window", "Stack", "Binary Search", "Dynamic Programming", "Graphs", "Trees", "Hash Map", "Heap", "String", "Matrix"];
 
@@ -13,30 +14,33 @@ export default function LobbyPage() {
   const router = useRouter();
   const [mode, setMode] = useState<RoomMode>("SPRINT_15");
   const [teamMode, setTeamMode] = useState(false);
-  const [judgeMode, setJudgeMode] = useState<JudgeMode>("JUDGE0");
   const [difficulty, setDifficulty] = useState<DifficultyMode>("MIXED");
   const [duration, setDuration] = useState(15);
   const [problemCount, setProblemCount] = useState(1);
   const [topics, setTopics] = useState<string[]>([]);
   const [joinCode, setJoinCode] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [joining, setJoining] = useState(false);
   const [error, setError] = useState("");
 
   async function api(path: string, body: unknown) {
     const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Request failed");
+    if (!res.ok) {
+      throw new Error(data.detail ? `${data.error || "Request failed"} — ${data.detail}` : data.error || "Request failed");
+    }
     return data;
   }
 
-  async function handleCreate() {
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
     setError("");
-    setLoading(true);
+    setCreating(true);
     try {
       const data = await api("/api/rooms/create", {
         mode,
         isTeamMode: teamMode,
-        judgeMode,
+        judgeMode: "LEETCODE",
         difficultyMode: difficulty,
         durationMinutes: mode === "CUSTOM" ? duration : undefined,
         problemCount: mode === "CUSTOM" ? problemCount : undefined,
@@ -45,143 +49,201 @@ export default function LobbyPage() {
       router.push(`/room/${data.room.code}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create room");
-      setLoading(false);
+      setCreating(false);
     }
   }
 
-  async function handleJoin() {
+  async function handleJoin(e: React.FormEvent) {
+    e.preventDefault();
+    if (joinCode.length !== 6) return;
     setError("");
-    setLoading(true);
+    setJoining(true);
     try {
       const data = await api("/api/rooms/join", { code: joinCode });
       router.push(`/room/${data.room.code}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to join room");
-      setLoading(false);
+      setJoining(false);
     }
   }
 
   if (!isSupabaseConfigured()) {
-    return <main className="mx-auto max-w-2xl px-4 py-20 text-center text-slate-400">Configure Supabase in <code className="rounded bg-slate-800 px-1">.env.local</code> to use the lobby.</main>;
+    return <main className="mx-auto max-w-2xl flex-1 px-4 py-20 text-center text-sm text-muted">Configure Supabase in <code className="mono rounded border border-line bg-surface-2 px-1.5 py-0.5 text-accent">.env.local</code> to use the lobby.</main>;
   }
 
+  const config = MODE_CONFIG[mode];
+  const durationLabel = mode === "CUSTOM" ? duration : config.durationMinutes;
+  const problemsLabel = mode === "CUSTOM" ? problemCount : config.problemCount;
+
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
-      <div className="mb-8 text-center">
-        <h1 className="text-4xl font-bold text-white">Battle Lobby</h1>
-        <p className="mt-2 text-slate-400">Choose your mode, create a room, and invite a friend.</p>
-      </div>
+    <main className="mx-auto w-full max-w-7xl flex-1 px-5 pb-16 pt-10 sm:px-8">
+      <PageHeader
+        eyebrow="Lobby / new match"
+        title="Set the terms."
+        description="Configure the sprint, share the room code, and wait for your opponent to ready up."
+        actions={
+          <span className="hidden items-center gap-2 rounded-md border border-line bg-surface-2 px-3 py-2 text-[11px] text-muted md:inline-flex">
+            <ShieldCheck size={14} className="text-accent" /> Server-authoritative match
+          </span>
+        }
+      />
 
-      {error && <div className="mb-5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{error}</div>}
+      {error && (
+        <div className="animate-fade mt-6 rounded-lg border border-negative/30 bg-negative/10 px-4 py-3 text-sm text-[#ff9a9f]">{error}</div>
+      )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section className="glass-panel rounded-2xl p-6 lg:col-span-2">
-          <h2 className="mb-5 flex items-center gap-2 text-lg font-semibold text-white"><Swords size={18} className="text-amber-400" /> Create a battle room</h2>
-
-          <div className="mb-6">
-            <label className="mb-2 block text-xs font-medium uppercase tracking-wider text-slate-400">Sprint mode</label>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {(Object.keys(MODE_CONFIG) as RoomMode[]).map((m) => (
-                <button
-                  key={m}
-                  onClick={() => setMode(m)}
-                  className={cn(
-                    "rounded-xl border px-3 py-4 text-left transition",
-                    mode === m ? "border-amber-500 bg-amber-500/10" : "border-slate-700 bg-slate-900/60 hover:border-slate-600",
-                  )}
-                >
-                  <div className={cn("text-sm font-semibold", mode === m ? "text-amber-300" : "text-white")}>{MODE_CONFIG[m].label}</div>
-                  <div className="mt-1 flex items-center gap-1 text-[11px] text-slate-500"><Clock size={11} /> {MODE_CONFIG[m].durationMinutes}m · {MODE_CONFIG[m].problemCount} problem{MODE_CONFIG[m].problemCount > 1 ? "s" : ""}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mb-6">
-            <label className="mb-2 block text-xs font-medium uppercase tracking-wider text-slate-400">Judging mode</label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={() => setJudgeMode("JUDGE0")}
-                className={cn("rounded-lg border px-4 py-3 text-left text-sm", judgeMode === "JUDGE0" ? "border-cyan-500 bg-cyan-500/10 text-cyan-300" : "border-slate-700 bg-slate-900 text-slate-300")}
-              >
-                Arena judge
-                <span className="mt-1 block text-[11px] text-slate-500">Monaco + hidden tests</span>
-              </button>
-              <button
-                onClick={() => setJudgeMode("LEETCODE")}
-                className={cn("rounded-lg border px-4 py-3 text-left text-sm", judgeMode === "LEETCODE" ? "border-amber-500 bg-amber-500/10 text-amber-300" : "border-slate-700 bg-slate-900 text-slate-300")}
-              >
-                LeetCode links
-                <span className="mt-1 block text-[11px] text-slate-500">Solve on LeetCode, verify here</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="mb-6 grid gap-5 sm:grid-cols-2">
-            <div>
-              <label className="mb-2 block text-xs font-medium uppercase tracking-wider text-slate-400">Battle format</label>
-              <div className="grid grid-cols-2 gap-2">
-                <button onClick={() => setTeamMode(false)} className={cn("rounded-lg border px-4 py-3 text-sm", !teamMode ? "border-cyan-500 bg-cyan-500/10 text-cyan-300" : "border-slate-700 bg-slate-900 text-slate-300")}>1v1 Solo</button>
-                <button onClick={() => setTeamMode(true)} className={cn("flex items-center justify-center gap-1.5 rounded-lg border px-4 py-3 text-sm", teamMode ? "border-cyan-500 bg-cyan-500/10 text-cyan-300" : "border-slate-700 bg-slate-900 text-slate-300")}><Users size={14} /> 2v2 Team</button>
-              </div>
-            </div>
-            <div>
-              <label className="mb-2 block text-xs font-medium uppercase tracking-wider text-slate-400">Difficulty</label>
-              <div className="grid grid-cols-2 gap-2">
-                {(["MIXED", "EASY", "MEDIUM", "HARD"] as DifficultyMode[]).map((d) => (
-                  <button key={d} onClick={() => setDifficulty(d)} className={cn("rounded-lg border px-4 py-3 text-sm", difficulty === d ? "border-amber-500 bg-amber-500/10 text-amber-300" : "border-slate-700 bg-slate-900 text-slate-300")}>{d}</button>
+      <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <form onSubmit={handleCreate} className="panel p-5 sm:p-7">
+          <div className="space-y-8">
+            <section>
+              <SectionTitle index="01" title="Sprint format" />
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {(Object.keys(MODE_CONFIG) as RoomMode[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={mode === m}
+                    data-active={mode === m}
+                    onClick={() => setMode(m)}
+                    className="toggle-card px-3 py-4"
+                  >
+                    <span className="block text-sm font-semibold">{MODE_CONFIG[m].label}</span>
+                    <span className="mono mt-1.5 flex items-center gap-1 text-[10px] text-faint">
+                      <Clock size={11} /> {MODE_CONFIG[m].durationMinutes}m · {MODE_CONFIG[m].problemCount}P
+                    </span>
+                  </button>
                 ))}
               </div>
-            </div>
+            </section>
+
+            <section>
+              <SectionTitle index="02" title="Battle rules" />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <span className="label">Format</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" aria-pressed={!teamMode} data-active={!teamMode} onClick={() => setTeamMode(false)} className="toggle-card px-3 py-3 text-sm font-medium">1v1 Solo</button>
+                    <button type="button" aria-pressed={teamMode} data-active={teamMode} onClick={() => setTeamMode(true)} className="toggle-card flex items-center justify-center gap-1.5 px-3 py-3 text-sm font-medium"><Users size={14} /> 2v2 Team</button>
+                  </div>
+                </div>
+                <div>
+                  <span className="label">Difficulty</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(["MIXED", "EASY", "MEDIUM", "HARD"] as DifficultyMode[]).map((d) => (
+                      <button key={d} type="button" aria-pressed={difficulty === d} data-active={difficulty === d} onClick={() => setDifficulty(d)} className="toggle-card px-3 py-3 text-xs font-semibold tracking-wide">{d}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section>
+              <SectionTitle index="03" title="Judging" />
+              <div className="rounded-xl border border-accent/25 bg-accent/[0.04] p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent/10 text-accent">
+                      <ExternalLink size={15} />
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-ink">LeetCode judging</span>
+                        <span className="mono rounded border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-[9px] text-accent">ALWAYS ON</span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-5 text-muted">
+                        We assign the problem and run the clock. You solve on LeetCode, then verify your accepted submission here for points.
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowUpRight size={15} className="text-faint" />
+                </div>
+                <p className="mono mt-4 border-t border-accent/15 pt-3 text-[10px] text-faint">
+                  Tab switches are logged for transparency · no DQ when solving on LeetCode
+                </p>
+              </div>
+            </section>
+
+            {mode === "CUSTOM" && (
+              <section className="animate-enter">
+                <SectionTitle index="04" title="Custom parameters" />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="label">Duration (minutes)</span>
+                    <input type="number" min={5} max={120} value={duration} onChange={(e) => setDuration(Math.min(120, Math.max(5, Number(e.target.value) || 5)))} className="field mono" />
+                  </label>
+                  <label className="block">
+                    <span className="label">Problem count</span>
+                    <input type="number" min={1} max={5} value={problemCount} onChange={(e) => setProblemCount(Math.min(5, Math.max(1, Number(e.target.value) || 1)))} className="field mono" />
+                  </label>
+                </div>
+              </section>
+            )}
+
+            <section>
+              <SectionTitle index={mode === "CUSTOM" ? "05" : "04"} title="Topics" />
+              <div className="flex flex-wrap gap-2">
+                {TOPIC_OPTIONS.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={topics.includes(t)}
+                    onClick={() => setTopics((prev) => prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t])}
+                    className={cn("chip", topics.includes(t) && "chip-active")}
+                  >
+                    {topics.includes(t) ? "✓" : "+"} {t}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 flex items-center gap-1.5 text-[11px] text-faint"><ListFilter size={12} /> Leave empty for a mixed problem set.</p>
+            </section>
           </div>
 
-          {mode === "CUSTOM" && (
-            <div className="mb-6 grid grid-cols-2 gap-5">
-              <label className="block">
-                <span className="mb-2 block text-xs font-medium uppercase tracking-wider text-slate-400">Duration (minutes)</span>
-                <input type="number" min={5} max={120} value={duration} onChange={(e) => setDuration(Number(e.target.value))} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-amber-500" />
-              </label>
-              <label className="block">
-                <span className="mb-2 block text-xs font-medium uppercase tracking-wider text-slate-400">Problem count</span>
-                <input type="number" min={1} max={5} value={problemCount} onChange={(e) => setProblemCount(Number(e.target.value))} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-amber-500" />
-              </label>
-            </div>
-          )}
+          <div className="mt-9 flex flex-wrap items-center gap-4 border-t border-line-soft pt-6">
+            <button type="submit" disabled={creating} className="btn btn-primary px-5 py-3">
+              {creating ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+              {creating ? "Creating room..." : "Create room"}
+            </button>
+            <span className="mono text-[10px] text-faint">You&apos;ll get an invite link after creation.</span>
+          </div>
+        </form>
 
-          <div className="mb-6">
-            <label className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-slate-400"><ListFilter size={13} /> Topics (optional)</label>
-            <div className="flex flex-wrap gap-2">
-              {TOPIC_OPTIONS.map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTopics((prev) => prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t])}
-                  className={cn("rounded-full border px-3 py-1.5 text-xs", topics.includes(t) ? "border-amber-500 bg-amber-500/10 text-amber-300" : "border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200")}
-                >
-                  {t}
-                </button>
+        <aside className="space-y-5 lg:sticky lg:top-20 lg:self-start">
+          <section className="panel p-5">
+            <p className="eyebrow mb-4">Match sheet</p>
+            <dl className="space-y-3 text-sm">
+              {[
+                ["Format", teamMode ? "2v2 Team" : "1v1 Solo"],
+                ["Clock", `${durationLabel} minutes`],
+                ["Problems", String(problemsLabel)],
+                ["Difficulty", difficulty],
+                ["Judging", "LeetCode verify"],
+                ["Topics", topics.length ? `${topics.length} selected` : "Any"],
+              ].map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between gap-3">
+                  <dt className="text-xs text-faint">{label}</dt>
+                  <dd className="mono text-right text-xs text-ink">{value}</dd>
+                </div>
               ))}
-            </div>
-          </div>
+            </dl>
+          </section>
 
-          <button onClick={handleCreate} disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-5 py-3 font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-50">
-            <Sparkles size={17} /> {loading ? "Creating..." : "Create room & get invite link"}
-          </button>
-        </section>
-
-        <section className="glass-panel h-fit rounded-2xl p-6">
-          <h2 className="mb-2 text-lg font-semibold text-white">Have a room code?</h2>
-          <p className="mb-5 text-sm text-slate-400">Enter the 6-character code shared by your opponent.</p>
-          <label className="mb-2 block text-xs font-medium uppercase tracking-wider text-slate-400">Room code</label>
-          <input
-            value={joinCode}
-            onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
-            placeholder="ABC123"
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-center font-mono text-xl tracking-[0.3em] text-white uppercase outline-none focus:border-amber-500"
-          />
-          <button onClick={handleJoin} disabled={loading || joinCode.length !== 6} className="mt-4 w-full rounded-lg border border-slate-600 bg-slate-800 px-5 py-3 font-medium text-white hover:bg-slate-700 disabled:opacity-50">
-            Join room
-          </button>
-        </section>
+          <form onSubmit={handleJoin} className="panel p-5">
+            <h2 className="text-sm font-semibold text-ink">Join with a code</h2>
+            <p className="mt-1.5 text-xs leading-5 text-muted">Got a six-character code from a friend?</p>
+            <label className="label mt-5">Room code</label>
+            <input
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
+              placeholder="ABC123"
+              aria-label="Room code"
+              className="field mono text-center text-xl uppercase tracking-[0.3em]"
+            />
+            <button type="submit" disabled={joining || joinCode.length !== 6} className="btn btn-secondary mt-3 w-full">
+              {joining ? <Loader2 size={14} className="animate-spin" /> : <Swords size={14} />}
+              {joining ? "Joining..." : "Join room"} <ArrowRight size={14} />
+            </button>
+          </form>
+        </aside>
       </div>
     </main>
   );

@@ -35,8 +35,20 @@ export async function enforceRateLimit(opts: {
       hit_count: 1,
     });
     if (insErr) {
-      // Possible race: try update path
-      console.error("rate_limit insert error", insErr);
+      // Concurrent first hit: re-read the row and enforce the window instead of allowing through.
+      const { data: retry } = await admin
+        .from("api_rate_limits")
+        .select("window_start")
+        .eq("user_id", opts.userId)
+        .eq("endpoint", opts.endpoint)
+        .maybeSingle();
+      if (retry) {
+        const elapsed = now - new Date(retry.window_start).getTime();
+        if (elapsed < windowMs) {
+          return { allowed: false, retryAfterMs: windowMs - elapsed };
+        }
+      }
+      return { allowed: false, retryAfterMs: windowMs };
     }
     return { allowed: true, retryAfterMs: 0 };
   }

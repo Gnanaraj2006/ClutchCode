@@ -1,7 +1,14 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { calculateElo } from "@/lib/elo";
+import { calculateTeamScores, winningTeamFromScores } from "@/lib/scoring";
 import type { EloMode, EloPlayerInput } from "@/lib/elo";
-import type { MatchResult, TeamSide } from "@/lib/types";
+import type {
+  MatchProblemResult,
+  MatchResult,
+  MatchViolation,
+  Problem,
+  TeamSide,
+} from "@/lib/types";
 
 export async function finalizeMatch(matchId: string) {
   const admin = createAdminClient();
@@ -14,28 +21,57 @@ export async function finalizeMatch(matchId: string) {
   if (matchErr || !match) throw new Error("Match not found");
   if (match.status === "FINALIZED") return { alreadyFinalized: true as const };
 
+  // Atomically claim finalization so concurrent requests (e.g. both timers
+  // hitting 0 at the same instant) cannot double-apply Elo or profile stats.
+  const { data: claimed } = await admin
+    .from("matches")
+    .update({ status: "PENDING" })
+    .eq("id", matchId)
+    .eq("status", "ACTIVE")
+    .select("id")
+    .maybeSingle();
+  if (!claimed) {
+    return { alreadyFinalized: true as const };
+  }
+
+  try {
+    return await runFinalization(admin, matchId, match);
+  } catch (err) {
+    // Revert lock so a subsequent retry can complete finalization cleanly.
+    await admin.from("matches").update({ status: "ACTIVE" }).eq("id", matchId).eq("status", "PENDING");
+    throw err;
+  }
+}
+
+async function runFinalization(
+  admin: ReturnType<typeof createAdminClient>,
+  matchId: string,
+  match: Record<string, unknown>,
+) {
+
   const { data: players } = await admin.from("match_players").select("*").eq("match_id", matchId);
   const roster = players ?? [];
   if (roster.length === 0) throw new Error("Match has no players");
 
-  const { data: problemResults } = await admin
-    .from("match_problem_results")
-    .select("*")
-    .eq("match_id", matchId);
+  const [problemResults, violations, problemRows] = await Promise.all([
+    admin.from("match_problem_results").select("*").eq("match_id", matchId),
+    admin.from("match_violations").select("*").eq("match_id", matchId),
+    admin.from("problems").select("id, difficulty").in("id", match.problem_ids as string[]),
+  ]);
 
   const isTeam = match.is_team_mode as boolean;
   const mode: EloMode = isTeam ? "2v2" : "1v1";
+  const resultRows = (problemResults.data ?? []) as MatchProblemResult[];
 
-  const teamSolved: Record<TeamSide, number> = { ALPHA: 0, BETA: 0 };
-  const teamPenalty: Record<TeamSide, number> = { ALPHA: 0, BETA: 0 };
-  for (const pr of problemResults ?? []) {
-    if (pr.solved_at) {
-      teamSolved[pr.team as TeamSide] += 1;
-      teamPenalty[pr.team as TeamSide] += (pr.penalty_ms ?? 0) + (pr.wrong_attempts ?? 0) * 20_000;
-    }
-  }
+  const scores = calculateTeamScores({
+    problems: (problemRows.data ?? []) as Pick<Problem, "id" | "difficulty">[],
+    results: resultRows,
+    violations: (violations.data ?? []) as MatchViolation[],
+    startedAt: match.started_at as string | null,
+    durationMinutes: Number(match.duration_minutes ?? 30),
+  });
 
-  // Determine winner: solved count, then total solve time + wrong penalties (lower wins)
+  // Determine winner: DQ override, then points, then effective solve time.
   let winnerTeam: TeamSide | null = null;
   let isDraw = false;
   const dqUserIds = roster.filter((p) => p.is_dq).map((p) => p.user_id as string);
@@ -49,12 +85,9 @@ export async function finalizeMatch(matchId: string) {
       winnerTeam = "BETA";
     } else if (betaDq) {
       winnerTeam = "ALPHA";
-    } else if (teamSolved.ALPHA !== teamSolved.BETA) {
-      winnerTeam = teamSolved.ALPHA > teamSolved.BETA ? "ALPHA" : "BETA";
-    } else if (teamPenalty.ALPHA !== teamPenalty.BETA) {
-      winnerTeam = teamPenalty.ALPHA < teamPenalty.BETA ? "ALPHA" : "BETA";
     } else {
-      isDraw = true;
+      winnerTeam = winningTeamFromScores(scores);
+      isDraw = !winnerTeam;
     }
   } else {
     const alpha = roster.find((p) => p.team === "ALPHA");
@@ -64,12 +97,9 @@ export async function finalizeMatch(matchId: string) {
     if (alphaDq && betaDq) isDraw = true;
     else if (alphaDq) winnerTeam = "BETA";
     else if (betaDq) winnerTeam = "ALPHA";
-    else if (teamSolved.ALPHA !== teamSolved.BETA) {
-      winnerTeam = teamSolved.ALPHA > teamSolved.BETA ? "ALPHA" : "BETA";
-    } else if (teamPenalty.ALPHA !== teamPenalty.BETA) {
-      winnerTeam = teamPenalty.ALPHA < teamPenalty.BETA ? "ALPHA" : "BETA";
-    } else {
-      isDraw = true;
+    else {
+      winnerTeam = winningTeamFromScores(scores);
+      isDraw = !winnerTeam;
     }
   }
 
@@ -104,8 +134,8 @@ export async function finalizeMatch(matchId: string) {
         rating_after: r?.ratingAfter ?? p.rating_before,
         rating_delta: r?.delta ?? 0,
         result,
-        solved_count: teamSolved[p.team as TeamSide],
-        penalty_ms: teamPenalty[p.team as TeamSide],
+        solved_count: scores[p.team as TeamSide].solved,
+        penalty_ms: scores[p.team as TeamSide].effectiveMs,
       })
       .eq("match_id", matchId)
       .eq("user_id", p.user_id);
@@ -142,7 +172,7 @@ export async function finalizeMatch(matchId: string) {
       win_streak: newStreak,
       best_streak: Math.max(Number(prof.best_streak ?? 0), newStreak),
       total_problems_solved: Number(prof.total_problems_solved ?? 0)
-        + (problemResults ?? []).filter((x) => x.team === p.team && x.solved_at).length,
+        + scores[p.team as TeamSide].solved,
     };
     if (isTeam) {
       update.wins_2v2 = Number(prof.wins_2v2 ?? 0) + (isWin ? 1 : 0);
@@ -154,10 +184,12 @@ export async function finalizeMatch(matchId: string) {
       update.draws_1v1 = Number(prof.draws_1v1 ?? 0) + (r.result === "DRAW" ? 1 : 0);
     }
     // Fastest solve: derive from match problem results credited to this user
-    const solvedByUser = (problemResults ?? []).filter((x) => x.solved_by_user_id === p.user_id && x.solved_at);
-    if (solvedByUser.length > 0) {
+    const solvedByUser = resultRows.filter((x) => x.solved_by_user_id === p.user_id && x.solved_at);
+    if (solvedByUser.length > 0 && match.started_at) {
       const matchStart = new Date(match.started_at as string).getTime();
-      const fastest = Math.min(...solvedByUser.map((x) => new Date(x.solved_at as string).getTime() - matchStart));
+      const fastest = Math.min(
+        ...solvedByUser.map((x) => Math.max(0, new Date(x.solved_at as string).getTime() - matchStart)),
+      );
       const prev = prof.fastest_solve_ms as number | null;
       update.fastest_solve_ms = prev == null ? fastest : Math.min(prev, fastest);
     }

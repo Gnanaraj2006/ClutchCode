@@ -26,6 +26,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "You can only forfeit your own match" }, { status: 403 });
     }
 
+    const { data: match } = await admin
+      .from("matches")
+      .select("status")
+      .eq("id", parsed.data.matchId)
+      .maybeSingle();
+    if (!match) return NextResponse.json({ error: "Match not found" }, { status: 404 });
+    if (match.status !== "ACTIVE") {
+      return NextResponse.json({ error: "Match has already ended" }, { status: 400 });
+    }
+
     const { data: player } = await admin
       .from("match_players")
       .select("match_id, is_dq")

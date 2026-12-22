@@ -24,19 +24,20 @@ export const profileUpdateSchema = z.object({
   display_name: z.string().min(1).max(50).optional().nullable(),
   bio: z.string().max(280).optional(),
   preferred_language: languageSchema.optional(),
-  github_handle: z.string().max(39).optional().nullable(),
-  leetcode_handle: z.string().max(50).optional().nullable(),
+  github_handle: z.string().max(200).optional().nullable(),
+  leetcode_handle: z.string().max(200).optional().nullable(),
   codeforces_handle: z.string().max(50).optional().nullable(),
 });
 
 export const createRoomSchema = z.object({
   mode: roomModeSchema,
   isTeamMode: z.boolean().default(false),
-  judgeMode: judgeModeSchema.default("JUDGE0"),
+  // Kept for older clients. The arena now always uses LeetCode judging.
+  judgeMode: judgeModeSchema.default("LEETCODE"),
   difficultyMode: difficultyModeSchema.default("MIXED"),
   durationMinutes: z.number().int().min(5).max(120).optional(),
   problemCount: z.number().int().min(1).max(5).optional(),
-  topics: z.array(z.string().min(1).max(40)).max(10).default([]),
+  topics: z.array(z.string().min(1).max(40)).max(12).default([]),
 });
 
 export const joinRoomSchema = z.object({
@@ -46,7 +47,7 @@ export const joinRoomSchema = z.object({
 export const selectProblemsSchema = z.object({
   difficultyMode: difficultyModeSchema,
   problemCount: z.number().int().min(1).max(5),
-  topics: z.array(z.string().min(1).max(40)).max(10).default([]),
+  topics: z.array(z.string().min(1).max(40)).max(12).default([]),
   excludeProblemIds: z.array(z.string().uuid()).max(200).default([]),
   // Optional: exclude problems recently played by these users (server will look up)
   excludeUserIds: z.array(z.string().uuid()).max(10).default([]),

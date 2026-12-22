@@ -33,5 +33,6 @@ export async function POST(request: Request) {
     strikes,
     remaining: Math.max(0, 3 - strikes),
     dq: !!player.is_dq,
+    serverNow: new Date().toISOString(),
   });
 }

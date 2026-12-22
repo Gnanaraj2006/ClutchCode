@@ -4,8 +4,10 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { Trophy, ShieldAlert, Clock, Target, Swords, Loader2, RotateCcw, ArrowLeft } from "lucide-react";
+import { Clock, Swords, Loader2, RotateCcw, ArrowLeft, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { cn, formatDurationMs } from "@/lib/utils";
+import { calculateTeamScores, solvePoints } from "@/lib/scoring";
+import { Avatar, DifficultyBadge, SectionTitle } from "@/components/ui";
 import type { Match, MatchPlayer, MatchProblemResult, MatchViolation, Problem } from "@/lib/types";
 
 function ResultsInner() {
@@ -33,9 +35,9 @@ function ResultsInner() {
     setMatch(mt);
 
     const [p, pr, v] = await Promise.all([
-      supabase.from("match_players").select("*, profiles!match_players_user_id_fkey(username, avatar_url)").eq("match_id", matchId),
+      supabase.from("match_players").select("*, profile:profiles!match_players_user_id_fkey(username, avatar_url)").eq("match_id", matchId),
       supabase.from("match_problem_results").select("*").eq("match_id", matchId),
-      supabase.from("match_violations").select("*, profiles!match_violations_user_id_fkey(username)").eq("match_id", matchId).order("created_at"),
+      supabase.from("match_violations").select("*").eq("match_id", matchId).order("created_at"),
     ]);
     setPlayers((p.data as MatchPlayer[]) ?? []);
     setProblemResults((pr.data as MatchProblemResult[]) ?? []);
@@ -43,7 +45,6 @@ function ResultsInner() {
 
     if (mt.problem_ids.length) {
       const { data: probs } = await supabase.from("problems").select("id, title, difficulty, topics").in("id", mt.problem_ids);
-      setProblems((probs as Problem[]) ?? []);
       if (probs) setProblems(mt.problem_ids.map((id) => probs.find((x) => x.id === id)).filter(Boolean) as Problem[]);
     }
 
@@ -54,99 +55,158 @@ function ResultsInner() {
     queueMicrotask(() => { void load(); });
   }, [load]);
 
-  if (loading) return <main className="mx-auto flex flex-1 items-center justify-center text-slate-400"><Loader2 className="mr-2 animate-spin" size={18} /> Loading results...</main>;
-  if (error || !match) return <main className="mx-auto max-w-xl px-4 py-20 text-center"><h1 className="text-2xl font-bold text-white">Results unavailable</h1><p className="mt-2 text-rose-300">{error}</p></main>;
+  if (loading) return <main className="mx-auto flex flex-1 items-center justify-center text-muted"><Loader2 className="mr-2 animate-spin" size={18} /> Loading results...</main>;
+  if (error || !match) return <main className="mx-auto max-w-xl px-4 py-20 text-center"><h1 className="text-2xl font-semibold text-ink">Results unavailable</h1><p className="mt-2 text-negative">{error}</p></main>;
 
   const myRow = players.find((p) => p.user_id === me);
-  const winnerAlpha = match.winner_team === "ALPHA";
-  const winnerBeta = match.winner_team === "BETA";
+  const won = myRow ? (match.winner_team === myRow.team && !match.is_draw) : false;
+  const lost = myRow ? (!!match.winner_team && match.winner_team !== myRow.team) : false;
   const teamLabel = (t: string) => match.is_team_mode ? (t === "ALPHA" ? "Team Alpha" : "Team Beta") : "Player";
+  const headline = match.is_draw ? "Draw" : won ? "Victory" : lost ? "Defeat" : match.winner_team ? `${teamLabel(match.winner_team)} wins` : "Match complete";
+  const headlineTone = match.is_draw ? "text-muted" : won ? "text-positive" : lost ? "text-negative" : "text-accent";
+  const myDelta = myRow?.rating_delta != null ? Number(myRow.rating_delta) : null;
+  const scores = calculateTeamScores({
+    problems,
+    results: problemResults,
+    violations,
+    startedAt: match.started_at,
+    durationMinutes: match.duration_minutes ?? 30,
+  });
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
-      <div className="mb-6 flex items-center justify-between">
-        <Link href="/dashboard" className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-white"><ArrowLeft size={15} /> Dashboard</Link>
-        <Link href="/lobby" className="flex items-center gap-1.5 text-sm text-amber-400 hover:text-amber-300"><RotateCcw size={15} /> Battle again</Link>
+    <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-16 pt-8 sm:px-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Link href="/dashboard" className="btn btn-ghost btn-sm px-0"><ArrowLeft size={14} /> Dashboard</Link>
+        {match.status === "ACTIVE" ? (
+          <Link href={`/battle/${match.id}`} className="btn btn-primary btn-sm"><Swords size={14} /> Return to battle <ArrowUpRight size={13} /></Link>
+        ) : (
+          <Link href="/lobby" className="btn btn-primary btn-sm"><RotateCcw size={14} /> Battle again <ArrowUpRight size={13} /></Link>
+        )}
       </div>
 
-      <section className={cn("glass-panel rounded-2xl p-8 text-center", match.is_draw ? "border-slate-500/30" : winnerAlpha || winnerBeta ? "border-amber-500/30" : "")}>
-        <div className="mb-3 flex items-center justify-center gap-2 text-sm text-slate-400">
-          <Swords size={16} className="text-amber-400" />
-          {match.mode.replace("SPRINT_", "Sprint ")} · {match.is_team_mode ? "2v2" : "1v1"} · {problems.length} problems
+      <section className="panel panel-raised animate-enter overflow-hidden">
+        <div className="h-px w-full bg-gradient-to-r from-transparent via-accent/50 to-transparent" />
+        <div className="p-7 text-center sm:p-10">
+          <div className="mono mb-5 flex flex-wrap items-center justify-center gap-3 text-[10px] uppercase tracking-[0.16em] text-faint">
+            <span className="flex items-center gap-2"><Swords size={13} className="text-accent" /> {match.mode.replace("SPRINT_", "Sprint ")}</span>
+            <span className="h-3 w-px bg-line" />
+            <span>{match.is_team_mode ? "2V2" : "1V1"}</span>
+            <span className="h-3 w-px bg-line" />
+            <span>{problems.length} problems</span>
+          </div>
+          <p className="eyebrow">Match result</p>
+          <h1 className={cn("mt-2 text-5xl font-semibold tracking-[-0.055em] sm:text-6xl", headlineTone)}>{headline}</h1>
+          <p className="mt-3 text-sm text-muted">
+            {myRow?.result === "DQ"
+              ? "You were disqualified for integrity violations."
+              : match.is_draw
+                ? "Both sides finished with equal results."
+                : match.winner_team
+                  ? `Winner: ${teamLabel(match.winner_team)}`
+                  : "This match has no recorded winner."}
+          </p>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            {myDelta != null && (
+              <span className={cn("mono rounded-md border px-3 py-2 text-sm font-semibold", myDelta >= 0 ? "border-positive/25 bg-positive/10 text-positive" : "border-negative/25 bg-negative/10 text-negative")}>
+                {myDelta > 0 ? "+" : ""}{myDelta} ELO
+              </span>
+            )}
+            {myRow?.rating_after != null && (
+              <span className="mono rounded-md border border-line bg-surface-2 px-3 py-2 text-xs text-muted">
+                {myRow.rating_before} → {myRow.rating_after}
+              </span>
+            )}
+            {match.finalized_at && (
+              <span className="mono flex items-center gap-1.5 text-[10px] text-faint"><Clock size={12} /> Finalized {new Date(match.finalized_at).toLocaleString()}</span>
+            )}
+          </div>
         </div>
-        <h1 className="text-4xl font-black tracking-tight text-white">
-          {match.is_draw ? (
-            <>It&apos;s a <span className="text-slate-300">Draw</span></>
-          ) : myRow ? (
-            (winnerAlpha && myRow.team === "ALPHA") || (winnerBeta && myRow.team === "BETA")
-              ? <>Victory <span className="text-emerald-400">Won</span></>
-              : <>Defeat <span className="text-rose-400">Lost</span></>
-          ) : (
-            <>{winnerAlpha ? teamLabel("ALPHA") : teamLabel("BETA")} <span className="text-emerald-400">Wins</span></>
-          )}
-        </h1>
-        <p className="mt-2 text-slate-400">
-          {myRow?.result === "DQ" ? "You were disqualified for integrity violations." : match.is_draw ? "Both sides finished with equal results." : `Winner: ${match.winner_team === "ALPHA" ? teamLabel("ALPHA") : teamLabel("BETA")}`}
-        </p>
-        {match.finalized_at && <p className="mt-1 text-xs text-slate-500">Finalized {new Date(match.finalized_at).toLocaleString()}</p>}
       </section>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        {(["ALPHA", "BETA"] as const).map((team) => (
-          <section key={team} className={cn("glass-panel rounded-2xl p-5", (match.winner_team === team && !match.is_draw) ? "ring-1 ring-amber-500/40" : "")}>
-            <h2 className={cn("mb-4 flex items-center gap-2 font-semibold", team === "ALPHA" ? "text-cyan-300" : "text-rose-300")}>
-              <Trophy size={17} /> {teamLabel(team)}
-              {match.winner_team === team && !match.is_draw && <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-300">WINNER</span>}
-            </h2>
-            <div className="space-y-3">
-              {players.filter((p) => p.team === team).map((p) => {
-                return (
-                  <div key={p.user_id} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/50 px-4 py-3">
-                    <div>
-                      <div className="font-medium text-white">{p.profile?.username ?? "Player"}{p.user_id === me ? " (you)" : ""}</div>
-                      <div className="text-xs text-slate-500">{p.solved_count} solved · {formatDurationMs(p.penalty_ms)} effective time</div>
-                    </div>
-                    <div className="text-right">
-                      <div className={cn("text-sm font-bold", Number(p.rating_delta) >= 0 ? "text-emerald-400" : "text-rose-400")}>
-                        {p.rating_delta != null ? `${Number(p.rating_delta) > 0 ? "+" : ""}${p.rating_delta}` : "—"}
+        {(["ALPHA", "BETA"] as const).map((team) => {
+          const teamPlayers = players.filter((p) => p.team === team);
+          if (teamPlayers.length === 0) return null;
+          const isWinner = match.winner_team === team && !match.is_draw;
+          return (
+            <section key={team} className={cn("panel p-5 sm:p-6", isWinner && "border-accent/40")}>
+              <SectionTitle
+                index={team === "ALPHA" ? "A" : "B"}
+                title={teamLabel(team)}
+                action={undefined}
+              />
+              <div className={cn("mono mb-4 flex items-center justify-between text-[10px] uppercase tracking-wider", team === "ALPHA" ? "text-alpha" : "text-beta")}>
+                <span>{isWinner ? "Winner" : "Final roster"}</span>
+                <span className="font-semibold text-ink">{scores[team].points} pts</span>
+                <span>{scores[team].solved} solved</span>
+              </div>
+              <div className="space-y-2">
+                {teamPlayers.map((p) => {
+                  const delta = p.rating_delta != null ? Number(p.rating_delta) : null;
+                  return (
+                    <div key={p.user_id} className="flex items-center justify-between gap-3 rounded-lg border border-line-soft bg-surface-2/50 px-3 py-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <Avatar name={p.profile?.username ?? "Player"} src={p.profile?.avatar_url} size={32} />
+                        <div className="min-w-0">
+                          <div className="truncate text-sm text-ink">{p.profile?.username ?? "Player"}{p.user_id === me ? <span className="text-faint"> (you)</span> : null}</div>
+                          <div className="mono text-[10px] text-faint">{p.solved_count} solved · {formatDurationMs(p.penalty_ms)} effective</div>
+                        </div>
                       </div>
-                      <div className="text-xs text-slate-500">{p.rating_before} → {p.rating_after ?? "—"}</div>
+                      <div className="shrink-0 text-right">
+                        <div className={cn("mono text-sm font-semibold", delta != null && delta >= 0 ? "text-positive" : "text-negative")}>{delta != null ? `${delta > 0 ? "+" : ""}${delta}` : "—"}</div>
+                        <div className="mono text-[10px] text-faint">{p.rating_before} → {p.rating_after ?? "—"}</div>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-              {players.filter((p) => p.team === team).length === 0 && <p className="text-sm text-slate-500">No players.</p>}
-            </div>
-          </section>
-        ))}
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
       </div>
 
-      <section className="glass-panel mt-6 rounded-2xl p-6">
-        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-white"><Target size={17} className="text-amber-400" /> Problem breakdown</h2>
+      <section className="panel mt-6 p-5 sm:p-6">
+        <SectionTitle index="02" title="Problem breakdown" />
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-line text-[10px] uppercase tracking-[0.16em] text-faint">
               <tr>
                 <th className="py-2 pr-4">Problem</th>
                 <th className="py-2 pr-4">Difficulty</th>
-                <th className="py-2 pr-4">Alpha</th>
-                <th className="py-2 pr-4">Beta</th>
+                <th className="py-2 pr-4">Points</th>
+                <th className="py-2 pr-4 text-alpha">Alpha</th>
+                <th className="py-2 pr-4 text-beta">Beta</th>
                 <th className="py-2">Solved by</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-line-soft">
               {problems.map((p) => {
                 const a = problemResults.find((r) => r.problem_id === p.id && r.team === "ALPHA");
                 const b = problemResults.find((r) => r.problem_id === p.id && r.team === "BETA");
-                const solver = problemResults.find((r) => r.problem_id === p.id && r.solved_at)?.solved_by_user_id;
-                const solverName = players.find((p2) => p2.user_id === solver)?.profile?.username ?? "—";
+                const duration = match.duration_minutes ?? 30;
+                const aBreak = a?.solved_at ? solvePoints(p, a, match.started_at, duration) : null;
+                const bBreak = b?.solved_at ? solvePoints(p, b, match.started_at, duration) : null;
+                const solvers = [a, b]
+                  .filter((r): r is MatchProblemResult => Boolean(r?.solved_by_user_id && r.solved_at))
+                  .map((r) => players.find((p2) => p2.user_id === r.solved_by_user_id)?.profile?.username ?? r.team);
+                const solverText = solvers.length > 0 ? solvers.join(", ") : "—";
                 return (
-                  <tr key={p.id} className="border-b border-slate-800/50 last:border-0">
-                    <td className="py-3 pr-4 text-white">{p.title}</td>
+                  <tr key={p.id} className="transition-colors hover:bg-surface-2/40">
+                    <td className="py-3 pr-4 font-medium text-ink">{p.title}</td>
                     <td className="py-3 pr-4"><DifficultyBadge difficulty={p.difficulty} /></td>
-                    <td className="py-3 pr-4">{a?.solved_at ? <span className="text-emerald-400">✓ {formatDurationMs(a.penalty_ms)}</span> : <span className="text-slate-600">—</span>}</td>
-                    <td className="py-3 pr-4">{b?.solved_at ? <span className="text-emerald-400">✓ {formatDurationMs(b.penalty_ms)}</span> : <span className="text-slate-600">—</span>}</td>
-                    <td className="py-3 text-slate-300">{solverName}</td>
+                    <td className="mono py-3 pr-4 text-xs">
+                      <span className="text-alpha">{aBreak ? aBreak.total : "—"}</span>
+                      <span className="mx-1 text-faint">/</span>
+                      <span className="text-beta">{bBreak ? bBreak.total : "—"}</span>
+                      {(aBreak || bBreak) && (
+                        <div className="mt-0.5 text-[9px] text-faint">
+                          {aBreak ? `${aBreak.base}+${aBreak.bonus}` : "—"} / {bBreak ? `${bBreak.base}+${bBreak.bonus}` : "—"}
+                        </div>
+                      )}
+                    </td>
+                    <td className="mono py-3 pr-4 text-xs">{aBreak ? <span className="text-positive">✓ {formatDurationMs(aBreak.solveMs)}</span> : <span className="text-faint">—</span>}</td>
+                    <td className="mono py-3 pr-4 text-xs">{bBreak ? <span className="text-positive">✓ {formatDurationMs(bBreak.solveMs)}</span> : <span className="text-faint">—</span>}</td>
+                    <td className="py-3 text-muted">{solverText}</td>
                   </tr>
                 );
               })}
@@ -155,43 +215,45 @@ function ResultsInner() {
         </div>
       </section>
 
-      <section className="glass-panel mt-6 rounded-2xl p-6">
-        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-white"><ShieldAlert size={17} className="text-rose-400" /> Integrity status</h2>
+      <section className="panel mt-6 p-5 sm:p-6">
+        <SectionTitle index="03" title="Integrity status" />
         {violations.length === 0 ? (
-          <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-300">No integrity violations were recorded in this match. Clean battle.</div>
+          <div className="flex items-center gap-3 rounded-lg border border-positive/20 bg-positive/5 px-4 py-3.5 text-sm text-positive">
+            <CheckCircle2 size={16} /> Clean battle. No integrity violations recorded.
+          </div>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-line-soft overflow-hidden rounded-lg border border-line-soft">
             {violations.map((v) => {
               const user = players.find((p) => p.user_id === v.user_id);
               return (
-                <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/50 px-4 py-2.5 text-sm">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-300">{v.event_type.replaceAll("_", " ")}</span>
-                    <span className="text-slate-300">{user?.profile?.username ?? "Player"}</span>
-                    <span className="text-xs text-slate-500">strike #{v.strike_number}</span>
+                <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 bg-surface-2/40 px-4 py-2.5 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="mono rounded border border-negative/25 bg-negative/10 px-2 py-0.5 text-[10px] text-negative">{v.event_type.replaceAll("_", " ")}</span>
+                    <span className="text-ink">{user?.profile?.username ?? "Player"}</span>
+                    <span className="mono text-[10px] text-faint">STRIKE {v.strike_number ?? "—"}</span>
                   </div>
-                  <span className="flex items-center gap-1 text-xs text-slate-500"><Clock size={12} /> {new Date(v.created_at).toLocaleTimeString()}</span>
+                  <span className="mono flex items-center gap-1.5 text-[10px] text-faint"><Clock size={12} /> {new Date(v.created_at).toLocaleTimeString()}</span>
                 </div>
               );
             })}
           </div>
         )}
       </section>
-    </main>
-  );
-}
 
-function DifficultyBadge({ difficulty }: { difficulty: string }) {
-  return (
-    <span className={cn("rounded px-2 py-0.5 text-[10px] font-bold", difficulty === "EASY" ? "bg-emerald-500/15 text-emerald-400" : difficulty === "MEDIUM" ? "bg-amber-500/15 text-amber-400" : "bg-rose-500/15 text-rose-400")}>
-      {difficulty}
-    </span>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-6">
+        <p className="eyebrow">ClutchCode / match archive</p>
+        <div className="flex items-center gap-4">
+          <Link href="/leaderboard" className="inline-flex items-center gap-1 text-xs text-muted transition-colors hover:text-accent">Rankings <ArrowUpRight size={12} /></Link>
+          <Link href="/lobby" className="inline-flex items-center gap-1 text-xs text-accent">New match <ArrowUpRight size={12} /></Link>
+        </div>
+      </div>
+    </main>
   );
 }
 
 export default function ResultsPage() {
   return (
-    <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-slate-400">Loading results...</div>}>
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-muted">Loading results...</div>}>
       <ResultsInner />
     </Suspense>
   );

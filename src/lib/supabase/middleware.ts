@@ -1,6 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { sanitizeNextPath } from "@/lib/utils";
 import { isSupabaseConfigured, requireSupabaseEnv } from "./env";
+
+function redirectWithCookies(source: NextResponse, target: URL) {
+  const response = NextResponse.redirect(target);
+  source.cookies.getAll().forEach((cookie) => {
+    response.cookies.set(cookie);
+  });
+  return response;
+}
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -36,19 +45,18 @@ export async function updateSession(request: NextRequest) {
   const isProtected = protectedPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
   if (isProtected && !user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/auth/login";
-    url.searchParams.set("next", pathname);
-    return NextResponse.redirect(url);
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/auth/login";
+    loginUrl.search = "";
+    loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+    return redirectWithCookies(supabaseResponse, loginUrl);
   }
 
   // Redirect logged-in users away from login page
   if (user && pathname === "/auth/login") {
-    const next = request.nextUrl.searchParams.get("next") || "/dashboard";
-    const url = request.nextUrl.clone();
-    url.pathname = next;
-    url.search = "";
-    return NextResponse.redirect(url);
+    const safeNext = sanitizeNextPath(request.nextUrl.searchParams.get("next"), "/dashboard");
+    const target = new URL(safeNext, request.nextUrl.origin);
+    return redirectWithCookies(supabaseResponse, target);
   }
 
   return supabaseResponse;

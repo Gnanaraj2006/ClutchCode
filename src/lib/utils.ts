@@ -47,3 +47,16 @@ export function normalizeOutput(s: string): string {
 export function isServer() {
   return typeof window === "undefined";
 }
+
+/**
+ * Keep post-auth redirects strictly same-origin relative paths to avoid
+ * open redirects and malformed pathname assignments.
+ */
+export function sanitizeNextPath(raw: string | null | undefined, fallback = "/dashboard"): string {
+  if (!raw) return fallback;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+    return fallback;
+  }
+  return trimmed;
+}

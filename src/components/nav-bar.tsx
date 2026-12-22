@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { Swords, Trophy, LayoutDashboard, LogIn } from "lucide-react";
+import { Trophy, Swords, LayoutDashboard, ArrowUpRight } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { Wordmark } from "./brand";
 import { SignOutButton } from "./sign-out-button";
+import { ThemeToggle } from "./theme-toggle";
+import { Avatar } from "./ui";
 
 export async function NavBar() {
   let user: { id: string; email?: string } | null = null;
@@ -26,68 +29,60 @@ export async function NavBar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30">
-            <Swords size={18} />
-          </span>
-          <span className="text-lg">
-            DSA <span className="text-amber-400">Arena</span>
-          </span>
-        </Link>
+    <header className="sticky top-0 z-40 border-b border-line-soft bg-canvas/85 backdrop-blur-xl">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <Wordmark />
 
-        <nav className="flex items-center gap-1 text-sm">
+        <nav className="flex items-center gap-0.5 text-sm" aria-label="Main navigation">
           <Link
             href="/leaderboard"
-            className="flex items-center gap-1.5 rounded-md px-3 py-2 text-slate-300 hover:bg-slate-800 hover:text-white"
+            aria-label="Leaderboard"
+            className="flex items-center gap-2 rounded-md px-2.5 py-2 text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:px-3"
           >
-            <Trophy size={15} className="text-amber-400" />
+            <Trophy size={15} className="text-signal" />
             <span className="hidden sm:inline">Leaderboard</span>
           </Link>
+
           {user ? (
             <>
               <Link
                 href="/lobby"
-                className="flex items-center gap-1.5 rounded-md px-3 py-2 text-slate-300 hover:bg-slate-800 hover:text-white"
+                aria-label="Find a battle"
+                className="flex items-center gap-2 rounded-md px-2.5 py-2 text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:px-3"
               >
-                <Swords size={15} className="text-cyan-400" />
+                <Swords size={15} className="text-accent" />
                 <span className="hidden sm:inline">Battle</span>
               </Link>
               <Link
                 href="/dashboard"
-                className="flex items-center gap-1.5 rounded-md px-3 py-2 text-slate-300 hover:bg-slate-800 hover:text-white"
+                aria-label="Dashboard"
+                className="flex items-center gap-2 rounded-md px-2.5 py-2 text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:px-3"
               >
                 <LayoutDashboard size={15} />
                 <span className="hidden sm:inline">Dashboard</span>
               </Link>
+              <span className="mx-1.5 hidden h-5 w-px bg-line sm:block" />
+              <ThemeToggle />
               <Link
                 href={profile ? `/profile/${profile.username}` : "/dashboard"}
-                className="ml-1 flex items-center gap-2 rounded-md px-2 py-1.5 text-slate-200 hover:bg-slate-800"
+                aria-label="Your profile"
+                className="ml-0.5 flex items-center gap-2 rounded-md p-1 transition-colors hover:bg-surface-2"
               >
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-700 text-xs font-medium text-amber-300 ring-1 ring-slate-600">
-                  {profile?.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={profile.avatar_url} alt="" className="h-7 w-7 rounded-full object-cover" />
-                  ) : (
-                    (profile?.username?.[0] ?? user.email?.[0] ?? "U").toUpperCase()
-                  )}
-                </div>
-                <span className="hidden max-w-[120px] truncate text-sm md:inline">
+                <Avatar name={profile?.username ?? user.email ?? "U"} src={profile?.avatar_url} size={28} />
+                <span className="hidden max-w-[110px] truncate text-xs text-ink lg:inline">
                   {profile?.username ?? "Profile"}
                 </span>
               </Link>
               <SignOutButton />
             </>
           ) : (
-            <Link
-              href="/auth/login"
-              className="ml-2 inline-flex items-center gap-2 rounded-md bg-amber-500 px-3 py-2 text-sm font-medium text-slate-950 hover:bg-amber-400"
-            >
-              <LogIn size={15} />
-              Sign in
-            </Link>
-          )}
+            <>
+              <ThemeToggle />
+                <Link href="/auth/login" className="btn btn-primary btn-sm ml-1 sm:ml-2">
+                  Sign in <ArrowUpRight size={13} />
+                </Link>
+              </>
+            )}
         </nav>
       </div>
     </header>

@@ -24,13 +24,13 @@ Real-time 1v1 and 2v2 competitive programming battles built with Next.js App Rou
    npm install
    ```
 
-2. Create `.env.local` from `.env.example` and fill in your Supabase and Judge0 values:
+2. Create `.env.local` from `.env.example` and fill in your Supabase values (Judge0 is no longer required for battles):
 
    ```bash
    cp .env.example .env.local
    ```
 
-3. Apply the database schema in your Supabase project. Run `supabase/migrations/0001_init.sql` in the Supabase SQL editor (or via the Supabase CLI).
+3. Apply the database schema in your Supabase project. Run `supabase/migrations/0001_init.sql` in the Supabase SQL editor (or via the Supabase CLI). The later migrations are compatibility upgrades for older deployments; the current LeetCode judging flow works on the base schema.
 
 4. Seed the problem bank:
 

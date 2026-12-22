@@ -1,16 +1,17 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Settings2 } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import type { Language } from "@/lib/types";
 import { SettingsForm, type SettingsInitial } from "./settings-form";
+import { PageHeader } from "@/components/ui";
 
 export default async function SettingsPage() {
   if (!isSupabaseConfigured()) {
     return (
       <main className="mx-auto flex max-w-2xl flex-1 flex-col items-center justify-center px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold text-white">Supabase is not configured</h1>
-        <p className="mt-3 text-slate-400">Add your Supabase values to <code className="rounded bg-slate-800 px-1">.env.local</code> first.</p>
+        <h1 className="text-2xl font-semibold text-ink">Supabase is not configured</h1>
+        <p className="mt-3 text-sm text-muted">Add your Supabase values to <code className="mono rounded border border-line bg-surface-2 px-1.5 py-0.5 text-accent">.env.local</code> first.</p>
       </main>
     );
   }
@@ -41,27 +42,22 @@ export default async function SettingsPage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-3xl font-bold text-white">
-            <Settings2 className="text-amber-400" /> Settings
-          </h1>
-          <p className="mt-1 text-slate-400">Update your profile and judging handles.</p>
-        </div>
-        {initial.username && (
-          <Link href={`/profile/${initial.username}`} className="text-sm text-amber-400 hover:underline">
-            View public profile
-          </Link>
-        )}
+    <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-16 pt-10 sm:px-8">
+      <PageHeader
+        eyebrow="Settings / identity"
+        title="Player settings."
+        description="Update your profile, preferred language, and judging handles."
+        actions={initial.username ? <Link href={`/profile/${initial.username}`} className="btn btn-secondary btn-sm">Public profile <ArrowUpRight size={13} /></Link> : undefined}
+      />
+
+      <div className="mt-8">
+        <SettingsForm initial={initial} />
       </div>
 
-      <SettingsForm initial={initial} />
-
-      <div className="mt-6 rounded-xl border border-amber-500/20 bg-amber-500/5 p-5 text-sm leading-6 text-slate-300">
-        <strong className="text-amber-300">LeetCode-link battles:</strong> set your LeetCode username here before joining.
-        During a LeetCode battle, solve the assigned problem on LeetCode, get an Accepted submission, then click
-        <strong className="text-white"> Verify solve</strong> in the arena. Verification uses LeetCode public recent-accepted data.
+      <div className="mt-5 rounded-xl border border-signal/20 bg-signal/5 p-5 text-sm leading-6 text-muted">
+        <strong className="text-signal">LeetCode-link battles:</strong> set your LeetCode username here before joining.
+        During these battles, solve the assigned problem on LeetCode, get an Accepted submission, then click
+        <strong className="text-ink"> Verify solve</strong> in the arena. Verification uses public recent-accepted data.
       </div>
     </main>
   );

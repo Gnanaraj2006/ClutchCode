@@ -1,7 +1,7 @@
 "use client";
 
 import { LogOut } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -12,8 +12,14 @@ export function SignOutButton() {
   async function handleSignOut() {
     setLoading(true);
     try {
-      const supabase = createClient();
-      await supabase.auth.signOut();
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      }).catch(() => {});
+      if (isSupabaseConfigured()) {
+        const supabase = createClient();
+        await supabase.auth.signOut().catch(() => {});
+      }
       router.push("/");
       router.refresh();
     } finally {
@@ -25,10 +31,11 @@ export function SignOutButton() {
     <button
       onClick={handleSignOut}
       disabled={loading}
-      className="ml-1 rounded-md p-2 text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-50"
+      className="btn btn-ghost btn-icon ml-0.5 rounded-md"
       title="Sign out"
+      aria-label="Sign out"
     >
-      <LogOut size={16} />
+      <LogOut size={15} />
     </button>
   );
 }

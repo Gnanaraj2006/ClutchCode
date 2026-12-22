@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ensureProfile } from "@/lib/supabase/profile";
 import { profileUpdateSchema } from "@/lib/validators";
+
+class HandleValidationError extends Error {}
 
 function normalizeHandle(value: string | null | undefined) {
   if (value == null) return null;
@@ -16,7 +19,7 @@ function normalizeHandle(value: string | null | undefined) {
     .replace(/^@/, "");
 
   if (!/^[A-Za-z0-9_-]{1,50}$/.test(cleaned)) {
-    throw new Error("Enter a valid LeetCode username");
+    throw new HandleValidationError("Enter a valid LeetCode username");
   }
   return cleaned;
 }
@@ -56,6 +59,11 @@ export async function POST(request: Request) {
     }
 
     const admin = createAdminClient();
+    const ensured = await ensureProfile(admin, user);
+    if (!ensured.ok) {
+      return NextResponse.json({ error: ensured.error ?? "Failed to initialize profile" }, { status: 500 });
+    }
+
     const { data: profile, error } = await admin
       .from("profiles")
       .update(update)
@@ -71,6 +79,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, profile });
   } catch (err) {
+    if (err instanceof HandleValidationError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
     console.error("profile/update error", err);
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Internal server error" },

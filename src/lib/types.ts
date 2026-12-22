@@ -74,7 +74,8 @@ export interface Room {
   mode: RoomMode;
   status: RoomStatus;
   is_team_mode: boolean;
-  judge_mode: JudgeMode;
+  /** Legacy optional column; all active rooms use LeetCode judging. */
+  judge_mode?: JudgeMode | null;
   difficulty_mode: DifficultyMode;
   duration_minutes: number;
   problem_count: number;
@@ -108,7 +109,8 @@ export interface Match {
   room_id: string;
   mode: RoomMode;
   is_team_mode: boolean;
-  judge_mode: JudgeMode;
+  /** Legacy optional column; all active matches use LeetCode judging. */
+  judge_mode?: JudgeMode | null;
   status: MatchStatus;
   problem_ids: string[];
   duration_minutes: number;

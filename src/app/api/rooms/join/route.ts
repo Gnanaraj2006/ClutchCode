@@ -1,13 +1,17 @@
 ﻿import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ensureProfile } from "@/lib/supabase/profile";
 import { joinRoomSchema } from "@/lib/validators";
 
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await request.json();
     const parsed = joinRoomSchema.safeParse(body);
@@ -15,6 +19,11 @@ export async function POST(request: Request) {
 
     const code = parsed.data.code.toUpperCase();
     const admin = createAdminClient();
+
+    const profile = await ensureProfile(admin, user);
+    if (!profile.ok) {
+      return NextResponse.json({ error: "Failed to prepare your profile" }, { status: 500 });
+    }
 
     const { data: room, error } = await admin.from("rooms").select("*").eq("code", code).maybeSingle();
     if (error || !room) return NextResponse.json({ error: "Room not found" }, { status: 404 });
