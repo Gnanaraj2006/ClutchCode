@@ -26,6 +26,7 @@ export async function ensureProfile(
   const raw =
     metadata.user_name ??
     metadata.preferred_username ??
+    metadata.name ??
     user.email?.split("@")[0] ??
     "player";
   const base = String(raw).toLowerCase().replace(/[^a-z0-9_]/g, "_").replace(/^_+|_+$/g, "").slice(0, 20) || "player";
@@ -46,9 +47,20 @@ export async function ensureProfile(
       display_name: String(metadata.full_name ?? metadata.name ?? username),
       avatar_url: typeof metadata.avatar_url === "string" ? metadata.avatar_url : null,
     });
-    if (error) return { ok: false, error: error.message };
-    return { ok: true };
+    if (!error) return { ok: true };
+
+    // Same auth user already has a profile (trigger/race/linked identity) — never create a duplicate.
+    if (error.code === "23505") {
+      const { data: after } = await admin.from("profiles").select("id").eq("id", user.id).maybeSingle();
+      if (after) return { ok: true };
+      // Username collision raced; try next suffix.
+      continue;
+    }
+    return { ok: false, error: error.message };
   }
 
+  // Final id check in case every candidate collided due to races.
+  const { data: afterAll } = await admin.from("profiles").select("id").eq("id", user.id).maybeSingle();
+  if (afterAll) return { ok: true };
   return { ok: false, error: "Could not allocate a unique username" };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useSearchParams } from "next/navigation";
 import { Mail, Loader2, Eye, EyeOff, ArrowRight, CheckCircle2, XCircle, KeyRound } from "lucide-react";
@@ -30,15 +30,24 @@ export function LoginForm({
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
   const [loading, setLoading] = useState(false);
   const [canResend, setCanResend] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [inboxEmail, setInboxEmail] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
-  const hasAnyOAuth = enabledProviders.github || enabledProviders.google;
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = window.setTimeout(() => setResendCooldown((s) => s - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [resendCooldown]);
+
+  const hasAnyOAuth = configured || enabledProviders.github || enabledProviders.google;
 
   function getRedirectTo(path = next) {
+    // Prefer the configured site URL (works on Vercel + locally when set);
+    // fall back to the current browser origin for local dev convenience.
+    const configured = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
     const origin =
-      typeof window !== "undefined"
-        ? window.location.origin
-        : (process.env.NEXT_PUBLIC_SITE_URL ?? "");
+      configured || (typeof window !== "undefined" ? window.location.origin : "");
     return `${origin}/auth/callback?next=${encodeURIComponent(path)}`;
   }
 
@@ -66,8 +75,8 @@ export function LoginForm({
     }
   }
 
-  async function handleResendConfirmation() {
-    if (!email.trim()) return;
+  async function handleResendConfirmation(targetEmail = (inboxEmail ?? email).trim()) {
+    if (!targetEmail || resendCooldown > 0) return;
     setLoading(true);
     setMessage(null);
     try {
@@ -75,11 +84,13 @@ export function LoginForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ email: email.trim(), next }),
+        body: JSON.stringify({ email: targetEmail, next }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
       if (!res.ok) throw new Error(data.error ?? "Could not resend confirmation email.");
       setCanResend(false);
+      setResendCooldown(60);
+      setInboxEmail(targetEmail);
       setMessage({
         type: "success",
         text: data.message ?? "Confirmation email sent. Check your inbox and spam folder.",
@@ -116,6 +127,9 @@ export function LoginForm({
         });
         const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
         if (!res.ok) throw new Error(data.error ?? "Could not send password reset email.");
+        setInboxEmail(trimmedEmail);
+        setCanResend(false);
+        setResendCooldown(60);
         setMessage({
           type: "success",
           text: data.message ?? "Password reset link sent. Check your email to choose a new password.",
@@ -137,6 +151,8 @@ export function LoginForm({
         if (!res.ok) {
           if (data.code === "email_delivery_failed" || data.code === "already_exists") {
             setCanResend(true);
+            setInboxEmail(trimmedEmail);
+            if (data.code === "already_exists") setResendCooldown(0);
           }
           throw new Error(data.error ?? "Could not create account.");
         }
@@ -144,6 +160,9 @@ export function LoginForm({
           window.location.href = data.redirectTo ?? next;
           return;
         }
+        setInboxEmail(trimmedEmail);
+        setCanResend(true);
+        setResendCooldown(60);
         setMessage({
           type: "success",
           text: data.message ?? "Check your email to confirm your account, then sign in.",
@@ -161,7 +180,11 @@ export function LoginForm({
           redirectTo?: string;
         };
         if (!res.ok) {
-          if (data.code === "email_not_confirmed") setCanResend(true);
+          if (data.code === "email_not_confirmed") {
+            setCanResend(true);
+            setInboxEmail(trimmedEmail);
+            setResendCooldown(0);
+          }
           throw new Error(data.error ?? "Authentication failed.");
         }
         window.location.href = data.redirectTo ?? next;
@@ -174,6 +197,65 @@ export function LoginForm({
     }
   }
 
+  const showInbox = inboxEmail !== null && mode !== "signin";
+
+  if (showInbox) {
+    return (
+      <div className="space-y-5">
+        <div className="rounded-xl border border-line-soft bg-surface-2/60 p-6 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-accent/30 bg-accent/10 text-accent">
+            <Mail size={20} />
+          </div>
+          <p className="eyebrow">Check your inbox</p>
+          <h2 className="mt-2 text-xl font-semibold tracking-[-0.03em] text-ink">
+            {mode === "forgot" ? "Reset link sent" : "Confirm your email"}
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-muted">
+            We sent a {mode === "forgot" ? "password reset" : "confirmation"} link to{" "}
+            <span className="font-medium text-ink">{inboxEmail}</span>. Open it to continue.
+          </p>
+          <p className="mt-2 text-[11px] leading-5 text-faint">
+            Don&apos;t see it? Check spam/promotions. The link works on any device.
+          </p>
+        </div>
+
+        {message && (
+          <div className={cn("animate-fade flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs leading-5", message.type === "error" ? "border-negative/25 bg-negative/10 text-negative" : "border-positive/25 bg-positive/10 text-positive")}>
+            {message.type === "error" ? <XCircle size={14} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={14} className="mt-0.5 shrink-0" />}
+            <span>{message.text}</span>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => handleResendConfirmation(inboxEmail)}
+          disabled={loading || resendCooldown > 0}
+          className="btn btn-secondary w-full py-3"
+        >
+          {loading ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
+          {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend email"}
+        </button>
+
+        <div className="flex items-center justify-between gap-3 text-xs">
+          <button
+            type="button"
+            onClick={() => { setInboxEmail(null); setMessage(null); setCanResend(false); }}
+            className="text-muted transition-colors hover:text-ink"
+          >
+            Use a different email
+          </button>
+          <button
+            type="button"
+            onClick={() => { setMode("signin"); setInboxEmail(null); setMessage(null); setCanResend(false); }}
+            className="font-semibold text-accent transition-colors hover:underline"
+          >
+            Back to sign in
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       {hasAnyOAuth ? (
@@ -184,9 +266,9 @@ export function LoginForm({
                 <GitHubIcon /> GitHub
               </button>
             )}
-            {enabledProviders.google && (
+            {configured && (
               <button type="button" onClick={() => signInWithOAuth("google")} disabled={loading} className="btn btn-secondary flex-1">
-                <GoogleIcon /> Google
+                <GoogleIcon /> Continue with Google
               </button>
             )}
           </div>
@@ -200,7 +282,7 @@ export function LoginForm({
       ) : (
         <div className="rounded-lg border border-line-soft bg-surface-2/60 px-3 py-2 text-[11px] leading-5 text-muted">
           Sign in with your email and password below.
-          <span className="block text-faint">GitHub / Google OAuth can be turned on in Supabase Auth → Providers.</span>
+          <span className="block text-faint">Google/GitHub sign-in can be enabled in Supabase Auth → Providers.</span>
         </div>
       )}
 
@@ -264,11 +346,11 @@ export function LoginForm({
             {canResend && (
               <button
                 type="button"
-                onClick={handleResendConfirmation}
-                disabled={loading}
-                className="self-start font-semibold text-accent underline underline-offset-2"
+                onClick={() => handleResendConfirmation()}
+                disabled={loading || resendCooldown > 0}
+                className="self-start font-semibold text-accent underline underline-offset-2 disabled:opacity-50"
               >
-                Resend confirmation email
+                {resendCooldown > 0 ? `Resend confirmation email (${resendCooldown}s)` : "Resend confirmation email"}
               </button>
             )}
           </div>

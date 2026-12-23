@@ -50,6 +50,28 @@ Real-time 1v1 and 2v2 competitive programming battles built with Next.js App Rou
 
 Add `http://localhost:3000/auth/callback` (and your production `https://<domain>/auth/callback`) as an allowed redirect URL in Supabase Auth. Set `NEXT_PUBLIC_SITE_URL` to the public app origin so invite links and OAuth redirects resolve correctly.
 
+## Google sign-in and signup
+
+The sign-in page uses Supabase OAuth for Google. The same **Continue with Google** button signs in existing users and creates an account for new users; after Google redirects back, `/auth/callback` establishes the session and creates the user's profile.
+
+1. **Create Google OAuth credentials**
+   - In [Google Cloud Console](https://console.cloud.google.com/), select or create a project and configure the OAuth consent screen (choose the audience that fits your app).
+   - Create an OAuth client ID with application type **Web application**.
+   - Add the callback URI shown in your Supabase project's **Authentication → Sign In / Providers → Google** settings as an **Authorized redirect URI**. It normally looks like `https://<project-ref>.supabase.co/auth/v1/callback`. Use the exact URI shown by Supabase, especially if you use a custom Supabase auth domain.
+   - Copy the client ID and client secret.
+   - While the Google consent screen is in testing mode, add the Google accounts you will use for testing as test users. Publish/verify the consent screen as appropriate before opening sign-in to the public.
+2. **Enable Google in Supabase**
+   - In Supabase, open **Authentication → Sign In / Providers → Google**, enable the provider, and paste the Google client ID and client secret. Save the settings.
+   - In **Authentication → URL Configuration**, set **Site URL** to your app origin, such as `http://localhost:3000` for local development or `https://your-domain.com` in production.
+   - Add the app callback URLs to **Redirect URLs**: `http://localhost:3000/auth/callback` and `https://clutch-code-henna.vercel.app/auth/callback` for the deployment shown in your screenshot. Add any other exact app origins you use (for example, a staging domain).
+3. **Configure the app environment**
+   - Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` (or use `NEXT_PUBLIC_SUPABASE_ANON_KEY` for an older Supabase project).
+   - Set `NEXT_PUBLIC_SITE_URL=http://localhost:3000` locally. In Vercel, set it to `https://clutch-code-henna.vercel.app` for the shown deployment.
+   - No Google client secret or Google-specific environment variable is needed: the Google credentials belong in Supabase's provider settings. Never expose the Google client secret or `SUPABASE_SERVICE_ROLE_KEY` to the browser.
+4. Restart the local server or redeploy after changing environment/provider settings, then visit `/auth/login` and test both a new Google account and an existing account.
+
+The Google button is shown when the app has its public Supabase URL and key configured; it works after Google is enabled in Supabase Auth. If clicked before enabling the provider, the app explains that configuration is missing. For `redirect_uri_mismatch`, check the **Google** authorized redirect URI against the callback URI shown in Supabase; it is the Supabase `/auth/v1/callback`, not the app's `/auth/callback`. The app's `/auth/callback` instead belongs in Supabase's allowed **Redirect URLs**. The authorized JavaScript origin (the app origin in your screenshot) does not replace Google's required Supabase callback URI.
+
 ## Auth emails via Resend
 
 ClutchCode sends signup confirmations, confirmation resends, and password reset emails through **Resend** (100 emails/day on the free tier), bypassing Supabase's built-in mailer rate limit. Confirmation links carry a `token_hash` and are verified server-side at `/auth/callback`, so they work even when opened in a different browser or device.
