@@ -1,20 +1,3 @@
-/**
- * Switches Supabase Auth's own SMTP delivery to Resend.
- *
- * App signup / resend / password-reset emails already go through Resend via
- * src/lib/email.ts. This script additionally routes any Supabase-generated
- * emails (dashboard invites, OAuth sign-in notices, security alerts) to Resend.
- *
- * Usage:
- *   1. Create a Supabase personal access token at https://supabase.com/dashboard/account/tokens
- *      (starts with sbp_...) and set SUPABASE_ACCESS_TOKEN in .env.local or your shell.
- *   2. Verify a sending domain in https://resend.com/domains and set
- *      RESEND_FROM_EMAIL to an address on that domain.
- *   3. Run: npm run smtp:resend
- *
- * Alternatively, configure Custom SMTP manually in Supabase Dashboard →
- * Project Settings → Auth → SMTP using the same values.
- */
 import { config } from "dotenv";
 
 config({ path: ".env.local" });
